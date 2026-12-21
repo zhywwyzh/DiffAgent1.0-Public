@@ -1,0 +1,173 @@
+.panel {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  width: min(380px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(18, 23, 31, 0.08);
+  background: rgba(250, 251, 252, 0.96);
+  box-shadow: 0 18px 40px rgba(24, 33, 44, 0.16);
+  backdrop-filter: blur(10px);
+  z-index: 1001;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headerMeta {
+  min-width: 0;
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(20, 25, 33, 0.92);
+}
+
+.subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(88, 96, 108, 0.76);
+}
+
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(68, 75, 84, 0.76);
+  cursor: pointer;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.input {
+  :global(.ant-input) {
+    border-radius: 12px;
+    font-size: 13px;
+  }
+}
+
+.askButton {
+  align-self: flex-end;
+  border-radius: 10px;
+}
+
+.historySection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.historyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.historyTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(55, 63, 73, 0.86);
+}
+
+.clearButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: rgba(103, 110, 121, 0.82);
+  cursor: pointer;
+
+  &:disabled {
+    color: rgba(145, 151, 160, 0.56);
+    cursor: default;
+  }
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(18, 23, 31, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.historyItemHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reuseButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: rgba(35, 43, 53, 0.9);
+  cursor: pointer;
+}
+
+.deleteButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(129, 79, 79, 0.8);
+  cursor: pointer;
+}
+
+.answer {
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(83, 91, 101, 0.84);
+  white-space: pre-wrap;
+}
+
+.emptyText {
+  font-size: 12px;
+  color: rgba(100, 108, 118, 0.72);
+}
+
+@media (max-width: 768px) {
+  .panel {
+    left: 16px;
+    bottom: 16px;
+    width: calc(100vw - 32px);
+  }
+}

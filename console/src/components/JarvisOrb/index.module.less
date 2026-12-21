@@ -1,0 +1,526 @@
+.jarvisOrb {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 96px;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition-property: transform, filter;
+  transition-duration: 900ms, 180ms;
+  transition-timing-function: cubic-bezier(0.18, 0.82, 0.22, 1), ease;
+  will-change: transform;
+}
+
+.jarvisOrb:hover {
+  filter: saturate(1.08) brightness(1.04);
+}
+
+.dragging {
+  cursor: grabbing;
+  filter: saturate(1.14) brightness(1.08);
+}
+
+.orbShell {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.96), transparent 10%),
+    radial-gradient(circle at 48% 48%, rgba(118, 242, 255, 0.92), transparent 33%),
+    radial-gradient(circle at 58% 66%, rgba(75, 255, 183, 0.56), transparent 34%),
+    #071827;
+  box-shadow:
+    0 16px 34px rgba(13, 27, 54, 0.28),
+    0 0 28px rgba(71, 225, 255, 0.36),
+    inset 0 0 18px rgba(255, 255, 255, 0.2);
+  transform: scale(1);
+  transition:
+    width 260ms ease,
+    height 260ms ease,
+    transform 260ms ease;
+}
+
+.orbShell::before,
+.orbShell::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 18deg,
+    rgba(74, 232, 255, 0.06),
+    rgba(74, 232, 255, 0.72),
+    rgba(88, 160, 255, 0.34),
+    rgba(71, 255, 185, 0.7),
+    rgba(175, 245, 255, 0.46),
+    rgba(74, 232, 255, 0.06)
+  );
+  opacity: 0.62;
+  filter: blur(0.2px);
+  animation: orbRotate 5.8s linear infinite;
+  mask: radial-gradient(circle, transparent 58%, #000 60%);
+}
+
+.orbShell::after {
+  inset: -17px;
+  opacity: 0.36;
+  animation-duration: 8.2s;
+  animation-direction: reverse;
+}
+
+.wave,
+.waveTwo {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 150deg,
+    transparent,
+    rgba(116, 246, 255, 0.88),
+    transparent 34%,
+    rgba(78, 160, 255, 0.66),
+    transparent 68%,
+    rgba(118, 255, 190, 0.74),
+    transparent
+  );
+  animation: orbRotate 3.4s linear infinite;
+  filter: blur(0.4px);
+  mix-blend-mode: screen;
+}
+
+.waveTwo {
+  inset: 14px;
+  opacity: 0.64;
+  animation-duration: 4.6s;
+  animation-direction: reverse;
+}
+
+.core {
+  position: relative;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, #ffffff 0 8%, transparent 9%),
+    radial-gradient(circle at 52% 45%, rgba(120, 249, 255, 0.96), transparent 40%),
+    radial-gradient(circle at 58% 64%, rgba(70, 255, 174, 0.72), transparent 38%),
+    rgba(10, 20, 36, 0.96);
+  box-shadow:
+    inset 0 0 14px rgba(255, 255, 255, 0.32),
+    0 0 24px rgba(102, 245, 255, 0.8);
+  animation: corePulse 2.4s ease-in-out infinite;
+}
+
+.coreHighlight {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  width: 10px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+  filter: blur(1px);
+}
+
+.thinking .orbShell {
+  width: 58px;
+  height: 58px;
+  transform: scale(0.88);
+  box-shadow:
+    0 12px 24px rgba(13, 27, 54, 0.24),
+    0 0 18px rgba(74, 232, 255, 0.34),
+    inset 0 0 20px rgba(255, 255, 255, 0.12);
+}
+
+.thinking .wave {
+  animation-duration: 5.2s;
+}
+
+.thinking .waveTwo {
+  opacity: 0.42;
+  animation-duration: 6.4s;
+}
+
+.thinking .core {
+  width: 30px;
+  height: 30px;
+  animation-duration: 3.2s;
+}
+
+.speaking .orbShell {
+  width: 88px;
+  height: 88px;
+  transform: scale(1.08);
+  box-shadow:
+    0 18px 42px rgba(13, 27, 54, 0.3),
+    0 0 36px rgba(71, 225, 255, 0.58),
+    0 0 50px rgba(255, 94, 196, 0.24),
+    inset 0 0 22px rgba(255, 255, 255, 0.22);
+}
+
+.speaking .orbShell::before {
+  animation-duration: 2.7s;
+}
+
+.speaking .orbShell::after {
+  animation-duration: 3.8s;
+}
+
+.speaking .wave {
+  animation: orbRotate 1.8s linear infinite, speakingWave 1s ease-in-out infinite;
+}
+
+.speaking .waveTwo {
+  animation: orbRotate 2.4s linear infinite reverse, speakingWave 1.3s ease-in-out infinite;
+}
+
+.speaking .core {
+  width: 45px;
+  height: 45px;
+  animation-duration: 1.1s;
+}
+
+.aircraft .orbShell {
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(227, 239, 250, 0.56)),
+    #f7fbff;
+  border: 1px solid rgba(120, 160, 190, 0.32);
+  box-shadow:
+    0 16px 30px rgba(35, 45, 64, 0.22),
+    0 0 0 6px rgba(55, 132, 255, 0.08),
+    inset 0 0 18px rgba(255, 255, 255, 0.64);
+}
+
+.aircraft .orbShell::before {
+  inset: -11px;
+  background: conic-gradient(
+    from 35deg,
+    rgba(53, 118, 255, 0.08),
+    rgba(53, 118, 255, 0.58),
+    rgba(51, 210, 165, 0.58),
+    rgba(53, 118, 255, 0.08)
+  );
+  opacity: 0.54;
+  mask: radial-gradient(circle, transparent 60%, #000 62%);
+}
+
+.aircraft .orbShell::after {
+  inset: auto;
+  left: 15px;
+  right: 15px;
+  bottom: 12px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(38, 54, 74, 0.18);
+  filter: blur(5px);
+  animation: none;
+  mask: none;
+}
+
+.aircraftImage {
+  position: relative;
+  z-index: 1;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(1.08) contrast(1.05);
+  transform: scale(1);
+  transition: transform 240ms ease;
+  will-change: transform;
+}
+
+.aircraftPing {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(54, 130, 255, 0.28);
+  animation: aircraftPing 2.6s ease-in-out infinite;
+}
+
+.aircraftPing::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 40px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(54, 130, 255, 0),
+    rgba(54, 130, 255, 0.42),
+    rgba(51, 210, 165, 0)
+  );
+  filter: blur(1px);
+  transform: translate(-50%, -50%);
+}
+
+.aircraft.inFlight .orbShell {
+  animation: aircraftBodyDrift 1.35s ease-in-out infinite alternate;
+}
+
+.aircraft.inFlight .aircraftImage {
+  animation: aircraftBank 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) infinite alternate;
+}
+
+.aircraft.inFlight .aircraftPing {
+  animation: aircraftPing 0.9s ease-in-out infinite, aircraftTrail 0.72s ease-out infinite;
+  border-color: rgba(54, 130, 255, 0.46);
+}
+
+.aircraft.thinking .orbShell {
+  width: 62px;
+  height: 62px;
+  transform: scale(0.92);
+}
+
+.aircraft.thinking .aircraftImage {
+  width: 48px;
+  height: 48px;
+  transform: scale(0.96);
+}
+
+.aircraft.speaking .orbShell {
+  width: 88px;
+  height: 88px;
+  transform: scale(1.06);
+  box-shadow:
+    0 18px 38px rgba(35, 45, 64, 0.25),
+    0 0 0 8px rgba(55, 132, 255, 0.1),
+    0 0 28px rgba(51, 210, 165, 0.28),
+    inset 0 0 20px rgba(255, 255, 255, 0.7);
+}
+
+.aircraft.speaking .aircraftImage {
+  width: 66px;
+  height: 66px;
+  transform: scale(1.05);
+}
+
+.wingmanPlane {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1198;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.18, 0.82, 0.22, 1);
+  will-change: transform;
+}
+
+.wingmanImage {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 8px 18px rgba(29, 43, 68, 0.2),
+    0 0 0 3px rgba(54, 130, 255, 0.12);
+  animation: wingmanBank 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) infinite alternate;
+}
+
+.wingmanTrail {
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 30px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(54, 130, 255, 0),
+    rgba(54, 130, 255, 0.38),
+    rgba(51, 210, 165, 0)
+  );
+  filter: blur(1px);
+  transform: translateY(-50%);
+  animation: wingmanTrail 0.72s ease-out infinite;
+}
+
+.wingmanReturning .wingmanImage {
+  animation-duration: 1.15s;
+  opacity: 0.88;
+}
+
+.dragHandle,
+.closeButton {
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(5, 13, 25, 0.66);
+  box-shadow: 0 8px 20px rgba(8, 18, 34, 0.18);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.dragHandle {
+  left: 3px;
+  top: 3px;
+  cursor: grab;
+}
+
+.closeButton {
+  right: 3px;
+  top: 3px;
+}
+
+.jarvisOrb:hover .dragHandle,
+.jarvisOrb:hover .closeButton,
+.dragging .dragHandle,
+.dragging .closeButton {
+  opacity: 1;
+}
+
+.dragHandle:hover,
+.closeButton:hover {
+  transform: scale(1.06);
+  background: rgba(12, 24, 42, 0.86);
+}
+
+@keyframes orbRotate {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes corePulse {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.86;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes speakingWave {
+  0%,
+  100% {
+    scale: 0.94;
+    opacity: 0.72;
+  }
+  50% {
+    scale: 1.1;
+    opacity: 0.96;
+  }
+}
+
+@keyframes aircraftPing {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.9;
+  }
+}
+
+@keyframes aircraftBank {
+  0% {
+    transform:
+      translate3d(-2px, calc(var(--aircraft-lift, 0px) * -0.35), 0)
+      rotate(calc(var(--aircraft-roll, 0deg) * -0.45))
+      scale(1.01);
+  }
+  48% {
+    transform:
+      translate3d(3px, calc(var(--aircraft-lift, 0px) * 0.2), 0)
+      rotate(var(--aircraft-roll, 0deg))
+      scale(1.08);
+  }
+  100% {
+    transform:
+      translate3d(-1px, calc(var(--aircraft-lift, 0px) * 0.42), 0)
+      rotate(calc(var(--aircraft-roll, 0deg) * 0.38))
+      scale(1.03);
+  }
+}
+
+@keyframes aircraftBodyDrift {
+  0% {
+    filter: saturate(1.06) brightness(1);
+  }
+  100% {
+    filter: saturate(1.18) brightness(1.05);
+  }
+}
+
+@keyframes aircraftTrail {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(54, 130, 255, 0.26),
+      0 0 0 0 rgba(51, 210, 165, 0.18);
+  }
+  100% {
+    box-shadow:
+      0 0 0 12px rgba(54, 130, 255, 0),
+      0 0 0 24px rgba(51, 210, 165, 0);
+  }
+}
+
+@keyframes wingmanBank {
+  0% {
+    transform:
+      translate3d(-1px, -2px, 0)
+      rotate(calc(var(--wingman-roll, 0deg) * -0.35))
+      scale(0.96);
+  }
+  55% {
+    transform:
+      translate3d(2px, 1px, 0)
+      rotate(var(--wingman-roll, 0deg))
+      scale(1.08);
+  }
+  100% {
+    transform:
+      translate3d(0, 2px, 0)
+      rotate(calc(var(--wingman-roll, 0deg) * 0.28))
+      scale(1);
+  }
+}
+
+@keyframes wingmanTrail {
+  0% {
+    opacity: 0.82;
+    transform: translateY(-50%) scaleX(0.7);
+  }
+  100% {
+    opacity: 0.12;
+    transform: translateY(-50%) scaleX(1.35);
+  }
+}

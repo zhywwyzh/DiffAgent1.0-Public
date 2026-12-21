@@ -1,0 +1,38 @@
+# RTK Publisher Configuration
+
+rtk:
+  device: "auto"
+  location_filter: ""
+  baudrate: 115200
+
+  # USB VID/PID (用于自动查找)
+  vid: 0x19D1
+  pid: 0x0001
+
+  # 最低定位质量
+  # 0: 无效
+  # 1: GPS单点定位
+  # 2: DGPS差分定位
+  # 4: RTK固定解
+  # 5: RTK浮点解
+  quality_threshold: 1
+
+  save_to_file: true
+  save_path: "/data/rtk/navigate.txt"
+
+  # RTK 专用 topic
+  gps_topic: "/rtk/gps_position"
+  raw_nmea_topic: "/rtk/raw_nmea"
+  publish_raw_nmea: false
+  frame_id: "gps"
+
+  # 发布频率 (Hz)，0 表示不额外限速
+  publish_rate: 1.0
+
+  # GGA 与 HPR 允许的最大 UTC 匹配时间差（秒）
+  heading_max_time_diff: 0.5
+
+  # 是否在串口连接后自动发送 GPHPR 1，让模组开始输出航向角
+  auto_enable_heading_output: true
+  heading_output_command: "GPHPR 1"
+  startup_command_delay: 0.0

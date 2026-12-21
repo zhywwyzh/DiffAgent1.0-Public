@@ -1,0 +1,134 @@
+.panel {
+  margin: 12px 12px 0;
+  border-radius: 18px;
+  border: 1px solid rgba(23, 119, 79, 0.18);
+  background:
+    radial-gradient(circle at top left, rgba(182, 244, 214, 0.3), transparent 32%),
+    linear-gradient(180deg, #fbfffc 0%, #ffffff 100%);
+  box-shadow: 0 14px 34px rgba(20, 46, 35, 0.08);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #114530;
+}
+
+.goal {
+  color: rgba(17, 69, 48, 0.78);
+}
+
+.topics {
+  margin-top: 8px;
+  color: rgba(17, 69, 48, 0.6);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stepList {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stepRow {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(248, 251, 249, 0.94);
+  border: 1px solid rgba(17, 69, 48, 0.08);
+}
+
+.stepRowRunning {
+  border-color: rgba(36, 110, 255, 0.28);
+  background: rgba(240, 246, 255, 0.92);
+}
+
+.stepRowDone {
+  border-color: rgba(33, 151, 107, 0.28);
+  background: rgba(241, 253, 247, 0.92);
+}
+
+.stepRowFail {
+  border-color: rgba(209, 66, 66, 0.22);
+  background: rgba(255, 244, 244, 0.92);
+}
+
+.stepIcon {
+  font-size: 18px;
+  line-height: 1;
+  padding-top: 2px;
+}
+
+.stepBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stepTitleRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.stepTitle {
+  color: #173f2f;
+  font-weight: 600;
+}
+
+.stepPrompt {
+  color: rgba(17, 69, 48, 0.68);
+  word-break: break-word;
+}
+
+.stepDetail {
+  color: rgba(84, 20, 20, 0.76);
+  font-size: 12px;
+}
+
+.footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(17, 69, 48, 0.14);
+  color: rgba(17, 69, 48, 0.6);
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .panel {
+    margin: 10px 10px 0;
+  }
+
+  .header {
+    flex-direction: column;
+  }
+
+  .actions {
+    width: 100%;
+  }
+}

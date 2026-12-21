@@ -1,0 +1,77 @@
+
+# -*- coding: utf-8 -*-
+"""Refactored layered vision subsystem for CoPaw."""
+from .api import (
+    execute_request,
+    execute_request_as_tool_response,
+    get_default_vision_service,
+    observe_video_async,
+    observe_video_async_stream,
+    record_video,
+    record_video_stream,
+    take_photo,
+    take_photo_stream,
+)
+from .compat import (
+    analyze_current_camera,
+    analyze_current_camera_stream,
+    capture_ros_mission,
+    capture_ros_mission_stream,
+    extract_vision_failure_message,
+    summary_video,
+    summary_video_stream,
+    vision_analyze,
+    vision_analyze_stream,
+    vision_analyze_until_stop,
+)
+from .events import VisionEvent, VisionEventBus
+from .models import (
+    CaptureBundle,
+    CaptureSpec,
+    MediaAsset,
+    RuntimeSpec,
+    SourceSpec,
+    TopicType,
+    VisionAnalysis,
+    VisionRequest,
+    VisionResult,
+    VisionState,
+)
+from .service import BackgroundVisionJob, VisionService, is_background_vision_step
+
+__all__ = [
+    "BackgroundVisionJob",
+    "CaptureBundle",
+    "CaptureSpec",
+    "MediaAsset",
+    "RuntimeSpec",
+    "SourceSpec",
+    "TopicType",
+    "VisionAnalysis",
+    "VisionEvent",
+    "VisionEventBus",
+    "VisionRequest",
+    "VisionResult",
+    "VisionService",
+    "VisionState",
+    "analyze_current_camera",
+    "analyze_current_camera_stream",
+    "capture_ros_mission",
+    "capture_ros_mission_stream",
+    "execute_request",
+    "execute_request_as_tool_response",
+    "extract_vision_failure_message",
+    "get_default_vision_service",
+    "is_background_vision_step",
+    "observe_video_async",
+    "observe_video_async_stream",
+    "record_video",
+    "record_video_stream",
+    "summary_video",
+    "summary_video_stream",
+    "take_photo",
+    "take_photo_stream",
+    "vision_analyze",
+    "vision_analyze_stream",
+    "vision_analyze_until_stop",
+]
