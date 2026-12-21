@@ -1,0 +1,12 @@
+# .PCD v0.7 - Point Cloud Data file format
+VERSION 0.7
+FIELDS x y z
+SIZE 4 4 4
+TYPE F F F
+COUNT 1 1 1
+WIDTH 0
+HEIGHT 0
+VIEWPOINT 0 0 0 1 0 0 0
+POINTS 8
+DATA binary
+øA°m—ÀHùQ¾kMAƒæ¬Àà G¼QâA©´£Àºí–?vAÖ;ŽÀ¥y|?[ÍAå8†ÀðE¾lDþ@¸±›À”‚€=·AÞ’À&„ ?AbAzÀ?Ó‡?

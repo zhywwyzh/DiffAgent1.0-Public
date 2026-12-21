@@ -1,0 +1,693 @@
+.mediaPanel {
+  position: fixed;
+  left: 24px;
+  top: 24px;
+  width: 360px;
+  height: 468;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(255, 255, 255, 0.52), transparent 30%),
+    radial-gradient(circle at 84% 14%, rgba(214, 220, 226, 0.32), transparent 28%),
+    linear-gradient(180deg, rgba(235, 237, 240, 0.98), rgba(214, 217, 221, 0.98));
+  border: 1px solid rgba(131, 138, 147, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(74, 84, 96, 0.16);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.mediaPanelReady {
+  opacity: 1;
+  visibility: visible;
+}
+
+.mediaPanelDragging {
+  box-shadow: 0 22px 50px rgba(62, 72, 84, 0.24);
+  user-select: none;
+}
+
+.mediaPanelResizing {
+  user-select: none;
+  transition: none;
+}
+
+.mediaPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 8px;
+  background: rgba(244, 246, 248, 0.9);
+  border-bottom: 1px solid rgba(131, 138, 147, 0.12);
+  cursor: grab;
+  touch-action: none;
+}
+
+.mediaPanelDragging .mediaPanelHeader {
+  cursor: grabbing;
+}
+
+.dragHandle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dragGrip {
+  width: 18px;
+  height: 12px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, rgba(108, 116, 126, 0.72) 1px, transparent 1.2px) 0 0 / 6px 6px;
+  flex-shrink: 0;
+}
+
+.dragTitle {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(68, 75, 84, 0.92);
+  white-space: nowrap;
+}
+
+.headerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.rtkStatus {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(79, 142, 86, 0.96);
+  white-space: nowrap;
+}
+
+.dragHint {
+  font-size: 11px;
+  color: rgba(104, 112, 122, 0.72);
+  white-space: nowrap;
+}
+
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(68, 75, 84, 0.72);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.1);
+    color: rgba(68, 75, 84, 1);
+  }
+
+  &:active {
+    background: rgba(0, 0, 0, 0.16);
+  }
+}
+
+.mediaPanelContent {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 14px 14px 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(242, 243, 245, 0.26));
+  border-bottom: 1px solid rgba(131, 138, 147, 0.12);
+}
+
+.mediaPlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: rgba(88, 95, 104, 0.72);
+}
+
+.placeholderIcon {
+  font-size: 48px;
+  color: rgba(110, 118, 128, 0.26);
+}
+
+.placeholderText {
+  font-size: 16px;
+  color: rgba(77, 84, 94, 0.82);
+}
+
+.mediaPanelFooter {
+  padding: 10px 16px 12px;
+  background: rgba(246, 247, 249, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.gpsMapShell,
+.videoShell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0;
+}
+
+.mapHud {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 8px;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.mapHudPrimary {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(66, 73, 82, 0.92);
+}
+
+.mapHudSecondary {
+  font-size: 11px;
+  color: rgba(108, 116, 126, 0.76);
+}
+
+.mapViewport {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(224, 228, 233, 0.96), rgba(205, 210, 216, 0.98)),
+    linear-gradient(180deg, rgba(231, 234, 238, 0.98), rgba(206, 210, 215, 0.98));
+  border: 1px solid rgba(131, 138, 147, 0.18);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+    inset 0 24px 48px rgba(255, 255, 255, 0.16);
+}
+
+.videoViewport {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(230, 233, 237, 0.98), rgba(209, 213, 218, 0.98));
+  border: 1px solid rgba(131, 138, 147, 0.18);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+    inset 0 24px 48px rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.videoPreviewImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.videoStatusCard {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 18px;
+  background:
+    linear-gradient(180deg, rgba(15, 18, 22, 0.08), rgba(15, 18, 22, 0.62));
+}
+
+.videoStatusHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.videoStatusIcon {
+  font-size: 28px;
+  color: rgba(78, 86, 96, 0.72);
+}
+
+.videoStatusMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.videoStatusTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(59, 67, 77, 0.94);
+}
+
+.videoStatusSubtitle {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(94, 102, 112, 0.78);
+}
+
+.videoPathBlock,
+.videoSummaryBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(131, 138, 147, 0.18);
+}
+
+.videoPathLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(92, 100, 110, 0.74);
+}
+
+.videoPathValue {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: rgba(44, 52, 62, 0.88);
+}
+
+.videoMetaGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(82, 90, 100, 0.82);
+}
+
+.videoMetaLine {
+  line-height: 1.5;
+}
+
+.videoActionRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.videoPathToggleRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.videoPathToggleButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(235, 240, 246, 0.92);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: rgba(255, 255, 255, 0.98);
+  }
+}
+
+.videoPreviewError {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 244, 230, 0.92);
+  color: rgba(135, 74, 0, 0.9);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.videoSummaryText {
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(52, 60, 70, 0.84);
+  white-space: pre-wrap;
+}
+
+.mapGlow {
+  position: absolute;
+  inset: 14%;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 0 0 1px rgba(118, 126, 136, 0.06),
+    0 0 28px rgba(162, 170, 180, 0.16);
+  pointer-events: none;
+}
+
+.mapSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.staticMapImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.staticMapContainer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.staticMapOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mapMetricGrid line {
+  stroke: rgba(133, 141, 151, 0.16);
+  stroke-width: 0.7;
+}
+
+.mapDecorLayer {
+  opacity: 0.98;
+}
+
+.mapRoadPrimary,
+.mapRoadSecondary,
+.mapRoadLane {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mapRoadPrimary {
+  stroke: rgba(245, 246, 248, 0.96);
+  stroke-width: 9;
+}
+
+.mapRoadSecondary {
+  stroke: rgba(248, 249, 250, 0.9);
+  stroke-width: 5.5;
+}
+
+.mapRoadLane {
+  stroke: rgba(176, 181, 188, 0.7);
+  stroke-width: 0.9;
+  stroke-dasharray: 2.2 3;
+}
+
+.mapBuildingWarm rect:first-child {
+  fill: rgba(198, 203, 210, 0.94);
+  stroke: rgba(129, 138, 150, 0.44);
+  stroke-width: 0.5;
+}
+
+.mapBuildingCool rect:first-child {
+  fill: rgba(179, 188, 197, 0.95);
+  stroke: rgba(110, 123, 136, 0.44);
+  stroke-width: 0.5;
+}
+
+.mapBuildingRoof {
+  fill: rgba(255, 255, 255, 0.4);
+}
+
+.mapPark {
+  fill: rgba(198, 203, 207, 0.55);
+  stroke: rgba(143, 151, 158, 0.42);
+  stroke-width: 0.6;
+}
+
+.historyPath,
+.plannedPath {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.historyPath {
+  stroke: #ff9f1c;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 8px rgba(255, 159, 28, 0.34));
+}
+
+.plannedPath {
+  stroke: #33c7ff;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 8px rgba(51, 199, 255, 0.34));
+}
+
+.historyDot {
+  fill: #ff9f1c;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 0.8;
+}
+
+.currentMarker {
+  fill: #ffffff;
+  stroke: rgba(83, 91, 103, 0.82);
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+}
+
+.currentMarkerDot {
+  fill: #ffffff;
+  stroke: rgba(83, 91, 103, 0.82);
+  stroke-width: 1;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+}
+
+.mapInfoBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-bottom: 0;
+  flex-shrink: 0;
+}
+
+.mapLegend {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: rgba(84, 92, 102, 0.8);
+  font-size: 10px;
+  flex: 1;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.legendSwatch {
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.legendHistory {
+  background: #ff9f1c;
+  box-shadow: 0 0 8px rgba(255, 159, 28, 0.35);
+}
+
+.legendPlanned {
+  background: #33c7ff;
+  box-shadow: 0 0 8px rgba(51, 199, 255, 0.35);
+}
+
+.telemetryPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: 10px;
+  color: rgba(98, 106, 116, 0.76);
+  text-align: right;
+}
+
+.telemetryLine {
+  white-space: nowrap;
+}
+
+.mediaPanelFooter :global(.ant-radio-group) {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.mediaPanelFooter :global(.ant-radio-button-wrapper) {
+  color: rgba(88, 96, 106, 0.86);
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(131, 138, 147, 0.18);
+}
+
+.mediaPanelFooter :global(.ant-radio-button-wrapper:first-child) {
+  border-inline-start-color: rgba(131, 138, 147, 0.18);
+}
+
+.mediaPanelFooter :global(.ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled)) {
+  color: rgba(64, 72, 82, 0.96);
+  background: rgba(223, 227, 233, 0.92);
+  border-color: rgba(142, 150, 160, 0.34);
+}
+
+.mediaPanelFooter :global(.ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled)::before) {
+  background: transparent;
+}
+
+/* Resize handles — invisible hit areas on edges and corners */
+.resizeHandleN,
+.resizeHandleS,
+.resizeHandleE,
+.resizeHandleW,
+.resizeHandleNE,
+.resizeHandleNW,
+.resizeHandleSE,
+.resizeHandleSW {
+  position: absolute;
+  z-index: 10;
+}
+
+.resizeHandleN {
+  top: -4px;
+  left: 12px;
+  right: 12px;
+  height: 8px;
+  cursor: n-resize;
+}
+
+.resizeHandleS {
+  bottom: -4px;
+  left: 12px;
+  right: 12px;
+  height: 8px;
+  cursor: s-resize;
+}
+
+.resizeHandleE {
+  top: 12px;
+  right: -4px;
+  bottom: 12px;
+  width: 8px;
+  cursor: e-resize;
+}
+
+.resizeHandleW {
+  top: 12px;
+  left: -4px;
+  bottom: 12px;
+  width: 8px;
+  cursor: w-resize;
+}
+
+.resizeHandleNE {
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  cursor: ne-resize;
+}
+
+.resizeHandleNW {
+  top: -4px;
+  left: -4px;
+  width: 16px;
+  height: 16px;
+  cursor: nw-resize;
+}
+
+.resizeHandleSE {
+  bottom: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  cursor: se-resize;
+}
+
+.resizeHandleSW {
+  bottom: -4px;
+  left: -4px;
+  width: 16px;
+  height: 16px;
+  cursor: sw-resize;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .mediaPanel {
+    width: 312px;
+    height: 500px;
+    left: 16px;
+    top: 16px;
+  }
+
+  .placeholderIcon {
+    font-size: 36px;
+  }
+
+  .placeholderText {
+    font-size: 14px;
+  }
+
+  .mediaPanelContent {
+    padding: 10px;
+  }
+
+  .mediaPanelHeader {
+    padding: 9px 12px 7px;
+  }
+
+  .dragHint {
+    display: none;
+  }
+
+  .headerActions {
+    gap: 0;
+  }
+
+  .mapInfoBar {
+    flex-direction: column;
+  }
+
+  .telemetryPanel {
+    align-items: flex-start;
+    text-align: left;
+  }
+}

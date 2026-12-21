@@ -1,0 +1,167 @@
+/* Welcome avatar: fit tall SVG (viewBox 223x300). Class is CoPaw-avatar. */
+:global(#root),
+.page {
+  height: 100%;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.chatBody {
+  flex: 1;
+  min-height: 0;
+}
+
+:global(.copaw-sender-content) {
+  position: relative;
+}
+
+:global(.copaw-sender-content-bottom) {
+  min-height: 32px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-left: 70px;
+  padding-right: 8px;
+  align-items: center;
+}
+
+:global(.copaw-sender-prefix) {
+  width: auto;
+  flex: none;
+  overflow: visible;
+}
+
+:global(.copaw-sender-actions-list) {
+  margin: 0;
+}
+
+.inputQuickToggleEmbedded {
+  position: absolute;
+  left: 6px;
+  bottom: 8px;
+  z-index: 12;
+  pointer-events: auto;
+}
+
+.chatClearEmbedded {
+  position: absolute;
+  right: 60px;
+  bottom: 8px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.inputQuickToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 194, 75, 0.8);
+  background: rgba(255, 250, 240, 0.9);
+  box-shadow: 0 2px 8px rgba(107, 77, 0, 0.08);
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
+.chatClearButton {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(189, 49, 36, 0.2);
+  background: rgba(255, 250, 250, 0.94);
+  box-shadow: 0 2px 8px rgba(107, 28, 23, 0.08);
+  pointer-events: auto;
+}
+
+.inputQuickToggleLabel {
+  font-size: 12px;
+  color: #6b4d00;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  :global(.copaw-sender-content-bottom) {
+    padding-left: 96px;
+    padding-right: 8px;
+  }
+
+  .inputQuickToggle {
+    padding: 0 8px;
+    height: 28px;
+  }
+
+  .inputQuickToggleLabel {
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chatClearEmbedded {
+    right: 56px;
+    bottom: 8px;
+  }
+
+  .chatClearButton {
+    height: 28px;
+    padding: 0 8px;
+  }
+}
+
+:global([class*="chat-anywhere-welcome-default"] [class*="-avatar"]) {
+  width: 36px !important;
+  height: 48px !important;
+  min-width: 36px !important;
+  min-height: 48px !important;
+  font-size: 18px !important;
+  flex-shrink: 0;
+  overflow: visible !important;
+}
+
+:global([class*="chat-anywhere-welcome-default"] [class*="-avatar"] > img) {
+  object-fit: contain !important;
+  object-position: center;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Disabled input overlay */
+.chatDisabledOverlay {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+.chatDisabledOverlay :global([class*="chat-anywhere-input"]),
+.chatDisabledOverlay :global([class*="chat-input"]),
+.chatDisabledOverlay :global(textarea),
+.chatDisabledOverlay :global(input[type="text"]) {
+  pointer-events: none !important;
+  opacity: 0.5 !important;
+  background-color: #f5f5f5 !important;
+  cursor: not-allowed !important;
+}
+
+.chatDisabledOverlay :global(button[class*="send"]),
+.chatDisabledOverlay :global(button[class*="submit"]) {
+  pointer-events: none !important;
+  opacity: 0.3 !important;
+  cursor: not-allowed !important;
+}
+
+.chatDisabledOverlay :global([class*="chat-anywhere-sessions-adder"] button) {
+  pointer-events: none !important;
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.2);
+}
