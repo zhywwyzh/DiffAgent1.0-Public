@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "831333da203b3d2ba2cc7c0d732c885bd1eff7a6247a441fe9e8e3b51f0f5508",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "accepted_answers": [
+    "书",
+    "书籍",
+    "书本",
+    "图书"
+  ],
+  "answer_rule": "Normalized short reference answer, reviewed against start.jpg",
+  "target": {
+    "path": "Props[7]/Bookshelf_A[314]",
+    "name": "Bookshelf_A",
+    "id": "0259f9929f20f36ee70e",
+    "center": {
+      "x": -7.06680965423584,
+      "y": 6.422999858856201,
+      "z": 2.1750001907348633
+    },
+    "size": {
+      "x": 0.5863819122314453,
+      "y": 2.0299997329711914,
+      "z": 2.364999771118164
+    },
+    "colliderCount": 46,
+    "materials": [
+      "Books",
+      "Metal_Cleantiled",
+      "Other_WoodBlack_Tiled"
+    ]
+  },
+  "visibility_certificate": {
+    "node": 824,
+    "visible_pixels": 26453,
+    "projected_pixels": 26453,
+    "target_path": "Props[7]/Bookshelf_A[314]",
+    "fraction": 1.0
+  },
+  "asset_dependency_hash": "44a5d00ae2f77a24b678a3a7763cbb3c",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "fc880f9d37d54384398807192a21af85c187c6fa6ac8feece37a2860393100f4",
+  "layout_domain": "domains/office.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -4.4,
+      "y": 5.0,
+      "z": 1.8
+    },
+    "yaw_deg": 151.91579
+  }
+}

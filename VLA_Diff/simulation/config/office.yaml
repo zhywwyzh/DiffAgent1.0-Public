@@ -1,0 +1,9 @@
+# ROS coordinates: x/y horizontal, z up (meters).
+# Indoor, geometry-certified office_002 start; excludes entrance vestibule.
+init_x: -5.2
+init_y: 9.0
+init_z: 1.8
+init_yaw_deg: -125.92002
+ground_height: 1.1
+map_size_x: 40.0
+map_size_y: 40.0

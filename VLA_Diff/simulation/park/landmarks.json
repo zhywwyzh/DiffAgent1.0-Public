@@ -1,0 +1,410 @@
+{
+    "schema": 1,
+    "width": 640,
+    "height": 480,
+    "scene": "city_park",
+    "coordinate_frame": "ROS world (m), yaw from +X toward +Y",
+    "vertical_fov": 57.0,
+    "views": [
+        {
+            "id": "P01",
+            "target": "Red telephone kiosk",
+            "label": "南广场电话亭",
+            "question": "正前方电话亭的外框是什么颜色？",
+            "answer": "红色",
+            "image": "views/P01.jpg",
+            "camera_ros": {
+                "x": -6.0,
+                "y": -21.25,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -6.0,
+                "y": -17.16349983215332,
+                "z": 1.3952500820159913
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                234,
+                68,
+                406,
+                410
+            ]
+        },
+        {
+            "id": "P02",
+            "target": "West litter bin",
+            "label": "西侧垃圾桶",
+            "question": "前面的深绿色容器上写着哪个英文单词？",
+            "answer": "LITTER",
+            "image": "views/P02.jpg",
+            "camera_ros": {
+                "x": -8.800000190734864,
+                "y": -21.270000457763673,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -8.800000190734864,
+                "y": -18.150001525878908,
+                "z": 0.6024999618530273
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                268,
+                264,
+                372,
+                448
+            ]
+        },
+        {
+            "id": "P03",
+            "target": "South bench",
+            "label": "南广场长椅",
+            "question": "正前方的长椅主要用什么材料制作椅面？",
+            "answer": "木材",
+            "image": "views/P03.jpg",
+            "camera_ros": {
+                "x": 5.400000095367432,
+                "y": -13.640000343322754,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 5.400000095367432,
+                "y": -17.08184814453125,
+                "z": 0.5493832230567932
+            },
+            "yaw_deg": -90.0,
+            "visible_collider_bbox_xyxy": [
+                178,
+                272,
+                462,
+                430
+            ]
+        },
+        {
+            "id": "P04",
+            "target": "Trail directory",
+            "label": "步道指示牌",
+            "question": "指示牌上 CAFE 的箭头指向哪一边？",
+            "answer": "右边",
+            "image": "views/P04.jpg",
+            "camera_ros": {
+                "x": 3.5799999237060549,
+                "y": -18.139999389648439,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 3.5799999237060549,
+                "y": -14.489749908447266,
+                "z": 1.4800000190734864
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                224,
+                44,
+                416,
+                404
+            ]
+        },
+        {
+            "id": "P05",
+            "target": "Timber footbridge",
+            "label": "跨湖木桥",
+            "question": "前面的木桥两侧都有护栏吗？",
+            "answer": "有",
+            "image": "views/P05.jpg",
+            "camera_ros": {
+                "x": 0.0,
+                "y": -14.920000076293946,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.6927259564399719
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                74,
+                236,
+                566,
+                450
+            ]
+        },
+        {
+            "id": "P06",
+            "target": "North fountain",
+            "label": "北广场喷泉",
+            "question": "桥对面圆形水池中央是什么景观？",
+            "answer": "喷泉",
+            "image": "views/P06.jpg",
+            "camera_ros": {
+                "x": 0.0,
+                "y": 12.75,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 0.0,
+                "y": 18.850000381469728,
+                "z": 1.5
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                98,
+                122,
+                542,
+                414
+            ]
+        },
+        {
+            "id": "P07",
+            "target": "Garden clock",
+            "label": "花园立钟",
+            "question": "前方立钟的表盘是圆形还是方形？",
+            "answer": "圆形",
+            "image": "views/P07.jpg",
+            "camera_ros": {
+                "x": -10.699999809265137,
+                "y": 10.720000267028809,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -12.0,
+                "y": 16.0,
+                "z": 1.9950001239776612
+            },
+            "yaw_deg": 104.0,
+            "visible_collider_bbox_xyxy": [
+                258,
+                20,
+                386,
+                358
+            ]
+        },
+        {
+            "id": "P08",
+            "target": "Rose walk pergola",
+            "label": "花廊",
+            "question": "前方步道上方的横梁主要是什么材质？",
+            "answer": "木材",
+            "image": "views/P08.jpg",
+            "camera_ros": {
+                "x": -25.600000381469728,
+                "y": 0.25,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -25.600000381469728,
+                "y": 7.179999828338623,
+                "z": 1.721250057220459
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                68,
+                0,
+                572,
+                466
+            ]
+        },
+        {
+            "id": "P09",
+            "target": "Copper pavilion",
+            "label": "湖西凉亭",
+            "question": "正前方凉亭的屋顶偏绿色还是红色？",
+            "answer": "绿色",
+            "image": "views/P09.jpg",
+            "camera_ros": {
+                "x": -25.799999237060548,
+                "y": 1.2400000095367432,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -25.799999237060548,
+                "y": -8.600000381469727,
+                "z": 3.125
+            },
+            "yaw_deg": -90.0,
+            "visible_collider_bbox_xyxy": [
+                120,
+                48,
+                520,
+                340
+            ]
+        },
+        {
+            "id": "P10",
+            "target": "Rose bench",
+            "label": "西南岸长椅",
+            "question": "正前方的长椅有靠背吗？",
+            "answer": "有",
+            "image": "views/P10.jpg",
+            "camera_ros": {
+                "x": -11.260000228881836,
+                "y": -13.470000267028809,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -9.483055114746094,
+                "y": -9.968130111694336,
+                "z": 0.5493832230567932
+            },
+            "yaw_deg": 63.0,
+            "visible_collider_bbox_xyxy": [
+                196,
+                268,
+                442,
+                406
+            ]
+        },
+        {
+            "id": "P11",
+            "target": "Orbit sculpture",
+            "label": "圆环雕塑",
+            "question": "雕塑的主要形状是圆环还是立方体？",
+            "answer": "圆环",
+            "image": "views/P11.jpg",
+            "camera_ros": {
+                "x": 16.479999542236329,
+                "y": -21.34000015258789,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 14.799999237060547,
+                "y": -14.799999237060547,
+                "z": 2.136425256729126
+            },
+            "yaw_deg": 104.0,
+            "visible_collider_bbox_xyxy": [
+                194,
+                32,
+                444,
+                342
+            ]
+        },
+        {
+            "id": "P12",
+            "target": "Lakeside coffee kiosk",
+            "label": "湖畔咖啡亭",
+            "question": "咖啡亭雨篷条纹是哪两种颜色？",
+            "answer": "绿色和白色",
+            "image": "views/P12.jpg",
+            "camera_ros": {
+                "x": 27.860000610351564,
+                "y": 0.5699999928474426,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 27.352399826049806,
+                "y": -5.466803550720215,
+                "z": 1.6764999628067017
+            },
+            "yaw_deg": -98.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                56,
+                552,
+                414
+            ]
+        },
+        {
+            "id": "P13",
+            "target": "West parasol",
+            "label": "露天桌椅",
+            "question": "桌子上方的遮阳伞是什么颜色？",
+            "answer": "黄色",
+            "image": "views/P13.jpg",
+            "camera_ros": {
+                "x": 22.100000381469728,
+                "y": 0.029999999329447748,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 25.899999618530275,
+                "y": 0.029999971389770509,
+                "z": 1.489660382270813
+            },
+            "yaw_deg": 0.0,
+            "visible_collider_bbox_xyxy": [
+                122,
+                42,
+                518,
+                410
+            ]
+        },
+        {
+            "id": "P14",
+            "target": "Yellow slide",
+            "label": "儿童滑梯",
+            "question": "前方儿童滑梯的滑道是什么颜色？",
+            "answer": "黄色",
+            "image": "views/P14.jpg",
+            "camera_ros": {
+                "x": 23.6200008392334,
+                "y": 3.4600000381469728,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 27.700000762939454,
+                "y": 6.010593414306641,
+                "z": 1.8894997835159302
+            },
+            "yaw_deg": 39.0,
+            "visible_collider_bbox_xyxy": [
+                162,
+                48,
+                640,
+                388
+            ]
+        },
+        {
+            "id": "P15",
+            "target": "Double swing",
+            "label": "双人秋千",
+            "question": "秋千架上有几个黄色座位？",
+            "answer": "2",
+            "image": "views/P15.jpg",
+            "camera_ros": {
+                "x": 27.56999969482422,
+                "y": 9.229999542236329,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 27.600000381469728,
+                "y": 12.350000381469727,
+                "z": 1.3678808212280274
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                42,
+                640,
+                384
+            ]
+        },
+        {
+            "id": "P16",
+            "target": "Lakeside bench",
+            "label": "东岸长椅",
+            "question": "正前方长椅的背景是湖泊还是停车场？",
+            "answer": "湖泊",
+            "image": "views/P16.jpg",
+            "camera_ros": {
+                "x": 20.469999313354493,
+                "y": 0.0,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 16.82815170288086,
+                "y": 0.0,
+                "z": 0.5493832230567932
+            },
+            "yaw_deg": 180.0,
+            "visible_collider_bbox_xyxy": [
+                186,
+                270,
+                454,
+                418
+            ]
+        }
+    ]
+}

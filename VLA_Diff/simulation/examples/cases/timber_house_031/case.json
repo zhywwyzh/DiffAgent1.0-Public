@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_031",
+  "scene": "timber_house",
+  "category": "translate",
+  "start": {
+    "position": {
+      "x": 3.600001,
+      "y": -1.6,
+      "z": 1.25
+    },
+    "yaw_deg": 0.0
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "向前移动0.8米"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

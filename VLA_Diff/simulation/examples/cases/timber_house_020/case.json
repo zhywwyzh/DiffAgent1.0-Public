@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_020",
+  "scene": "timber_house",
+  "category": "navigation",
+  "start": {
+    "position": {
+      "x": 3.200001,
+      "y": 2.0,
+      "z": 1.25
+    },
+    "yaw_deg": -90.05541
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "移动到正前方门边的盆栽前1米处"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability.",
+  "view_condition": "clear_view"
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "scene": "neighborhood",
+  "kind": "outdoor_main_layout",
+  "coordinate_frame": "ROS world XY meters",
+  "polygon_xy": [[-22,-16],[20,-16],[20,14],[-22,14]],
+  "height_range_m": [0.3,2.9],
+  "boundary_margin_m": 0.3,
+  "basis": "Central built neighborhood containing the task cars, bins and mailboxes, on scene-supported ground. This is an outdoor street scene; tasks are not claimed to be inside houses. Distant background and scene perimeter are excluded.",
+  "structural_source": "Grounds[0] and the central House/Exterior_Props layout in Neighborhood.unity"
+}

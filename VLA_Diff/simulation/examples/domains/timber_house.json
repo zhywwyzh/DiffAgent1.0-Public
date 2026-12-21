@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "scene": "timber_house",
+  "kind": "indoor",
+  "coordinate_frame": "ROS world XY meters",
+  "polygon_xy": [[-8.8,-7.8],[8.8,-7.8],[8.8,7.8],[-8.8,7.8]],
+  "height_range_m": [0.3,2.9],
+  "boundary_margin_m": 0.3,
+  "basis": "Conservative interior of the 18 by 16 meter enclosed timber house, bounded by the four opaque exterior walls; no garden or exterior platform.",
+  "structural_source": "Architecture[0], exterior walls at ROS x=+-9 and y=+-8 in TimberHouse.unity"
+}

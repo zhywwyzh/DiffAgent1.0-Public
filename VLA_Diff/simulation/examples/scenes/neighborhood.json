@@ -1,0 +1,80 @@
+{
+  "scene": "neighborhood",
+  "sampling_bounds": [
+    -20,
+    18,
+    -14,
+    12,
+    0,
+    1.25
+  ],
+  "step_m": 0.4,
+  "targets": [
+    {
+      "path": "Exterior_Props[6]/Trashbin[374]",
+      "label": "黑色垃圾桶",
+      "color": "黑色"
+    },
+    {
+      "path": "Exterior_Props[6]/Car_gray[304]",
+      "label": "灰色汽车",
+      "color": "灰色"
+    },
+    {
+      "path": "Exterior_Props[6]/Car[375]",
+      "label": "红色汽车",
+      "color": "红色"
+    },
+    {
+      "path": "Exterior_Props[6]/Trashbin (1)[207]",
+      "label": "黑色垃圾桶",
+      "color": "黑色"
+    },
+    {
+      "path": "Exterior_Props[6]/Mailbox (3)[330]",
+      "label": "邮箱",
+      "color": ""
+    },
+    {
+      "path": "Exterior_Props[6]/Mailbox (1)[379]",
+      "label": "邮箱",
+      "color": ""
+    },
+    {
+      "path": "Exterior_Props[6]/Mailbox (4)[290]",
+      "label": "邮箱",
+      "color": ""
+    }
+  ],
+  "qa": [
+    {
+      "target_path": "Exterior_Props[6]/Trashbin[374]",
+      "question": "请只回答一个颜色词：正前方垃圾桶主要是什么颜色？",
+      "accepted_answers": [
+        "黑色",
+        "黑",
+        "深灰色"
+      ]
+    },
+    {
+      "target_path": "Exterior_Props[6]/Car_gray[304]",
+      "question": "请只回答一个颜色词：正前方汽车的车身主要是什么颜色？",
+      "accepted_answers": [
+        "灰色",
+        "灰",
+        "银灰色",
+        "银色"
+      ]
+    },
+    {
+      "target_path": "Exterior_Props[6]/Car[375]",
+      "question": "请只回答一个颜色词：正前方汽车的车身主要是什么颜色？",
+      "accepted_answers": [
+        "红色",
+        "红",
+        "深红色"
+      ]
+    }
+  ],
+  "max_floor_z": 0.7
+}

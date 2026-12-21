@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "office_030",
+  "scene": "office",
+  "category": "rotate",
+  "start": {
+    "position": {
+      "x": 1.2,
+      "y": 12.6,
+      "z": 1.8
+    },
+    "yaw_deg": -15.0
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "向右原地旋转90度"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

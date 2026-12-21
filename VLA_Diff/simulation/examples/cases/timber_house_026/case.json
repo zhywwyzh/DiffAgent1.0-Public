@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_026",
+  "scene": "timber_house",
+  "category": "qa",
+  "start": {
+    "position": {
+      "x": -8.4,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -82.59897
+  },
+  "steps": [
+    {
+      "channel": "chat",
+      "instruction": "请只回答一个颜色词：正前方盆栽的叶片是什么颜色？"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

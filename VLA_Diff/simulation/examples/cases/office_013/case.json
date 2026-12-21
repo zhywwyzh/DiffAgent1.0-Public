@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "office_013",
+  "scene": "office",
+  "category": "navigation",
+  "start": {
+    "position": {
+      "x": -5.6,
+      "y": 18.200001,
+      "z": 1.8
+    },
+    "yaw_deg": -65.25573
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "移动到正前方的黑色办公椅前1米处"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability.",
+  "view_condition": "clear_view"
+}

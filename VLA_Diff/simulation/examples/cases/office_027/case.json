@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "office_027",
+  "scene": "office",
+  "category": "qa",
+  "start": {
+    "position": {
+      "x": -4.4,
+      "y": 5.0,
+      "z": 1.8
+    },
+    "yaw_deg": 151.91579
+  },
+  "steps": [
+    {
+      "channel": "chat",
+      "instruction": "请只回答物品类别：正前方架子上主要放着什么？"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "scene": "office",
+  "kind": "indoor",
+  "coordinate_frame": "ROS world XY meters",
+  "polygon_xy": [[-16.5,9.5],[-7.5,9.5],[-7.5,4.5],[4.5,4.5],[4.5,9.5],[3.5,9.5],[3.5,21.5],[-16.5,21.5]],
+  "height_range_m": [1.3,3.7],
+  "boundary_margin_m": 0.3,
+  "basis": "Reviewed first-floor structural floor and wall layout; main office, inner lobby and corridor. The entrance vestibule/front platform below ROS y=4.5 is deliberately excluded.",
+  "structural_source": "Floors[2]/Floors_Floor1[0] and Walls[0] in Office.unity"
+}

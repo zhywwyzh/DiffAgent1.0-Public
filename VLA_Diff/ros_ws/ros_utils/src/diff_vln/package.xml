@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>diff_vln</name>
+  <version>0.1.0</version>
+  <description>Diff-VLN ROS 1 runtime for vision-language task control, sensor fusion, Diff-Planner integration, the operator terminal and device licensing.</description>
+
+  <maintainer email="todo@todo.todo">VLN Diff Maintainers</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+  <depend>traj_utils</depend>
+  <depend>geometry_msgs</depend>
+  <depend>mavros_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>nav_msgs</depend>
+  <depend>quadrotor_msgs</depend>
+  <depend>roscpp</depend>
+  <depend>rospy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+
+  <build_depend>libcurl4-openssl-dev</build_depend>
+  <build_depend>libjsoncpp-dev</build_depend>
+  <build_depend>libopencv-dev</build_depend>
+  <build_depend>libssl-dev</build_depend>
+  <build_depend>libyaml-cpp-dev</build_depend>
+
+  <export/>
+</package>

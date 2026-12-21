@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "expected_pose": {
+    "position": {
+      "x": -16.799999,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -105.0
+  },
+  "position_tolerance_m": 0.2,
+  "yaw_tolerance_deg": 5.0,
+  "asset_dependency_hash": "55c53bc20d1967cb2cb12cf64fc5568f",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "0142539da74accf96e946149b42a7dfa432abf8b152077064b91454061e55b13",
+  "layout_domain": "domains/neighborhood.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -16.799999,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -105.0
+  }
+}

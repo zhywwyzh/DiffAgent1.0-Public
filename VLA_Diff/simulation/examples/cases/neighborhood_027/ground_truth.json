@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "accepted_answers": [
+    "红色",
+    "红",
+    "深红色"
+  ],
+  "answer_rule": "Normalized short reference answer, reviewed against start.jpg",
+  "target": {
+    "path": "Exterior_Props[6]/Car[375]",
+    "name": "Car",
+    "id": "ce89663c6741e9ac2944",
+    "center": {
+      "x": 0.38910409808158875,
+      "y": -10.651601791381836,
+      "z": 1.090132713317871
+    },
+    "size": {
+      "x": 2.03348445892334,
+      "y": 4.376493453979492,
+      "z": 1.7451510429382324
+    },
+    "colliderCount": 1,
+    "materials": [
+      "Car_Red"
+    ]
+  },
+  "visibility_certificate": {
+    "node": 39,
+    "visible_pixels": 6893,
+    "projected_pixels": 6928,
+    "target_path": "Exterior_Props[6]/Car[375]",
+    "fraction": 0.9949480295181274
+  },
+  "asset_dependency_hash": "55c53bc20d1967cb2cb12cf64fc5568f",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "f4b08f4487a7389e5639811d697747bcfa27238f33ccb3b721766ae2ca9ccb11",
+  "layout_domain": "domains/neighborhood.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -4.4,
+      "y": -14.0,
+      "z": 1.25
+    },
+    "yaw_deg": 34.9601
+  }
+}

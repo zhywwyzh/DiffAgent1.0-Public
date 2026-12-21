@@ -1,0 +1,58 @@
+<launch>
+  <arg name="fx" default="442.025"/>
+  <arg name="fy" default="442.025"/>
+  <arg name="cx" default="320.0"/>
+  <arg name="cy" default="240.0"/>
+
+  <arg name="map_size_x" />
+  <arg name="map_size_y" />
+  <arg name="init_yaw" default="0.0" />
+  <group>
+    <include file="$(find diff_planner)/launch/include/advanced_param_sim.xml">
+      <arg name="map_size_x_" value="$(arg map_size_x)" />
+      <arg name="map_size_y_" value="$(arg map_size_y)" />
+      <arg name="map_size_z_" value="4.0" />
+      <arg name="odometry_topic" value="visual_slam/odom" />
+      <arg name="camera_pose_topic" value="unused/pose" />
+      <arg name="depth_topic" value="unused/depth" />
+      <arg name="cloud_topic" value="unity_cloud" />
+      <arg name="cloud_topic_full" value="/simulation/cloud" />
+      <arg name="cx" value="$(arg cx)" />
+      <arg name="cy" value="$(arg cy)" />
+      <arg name="fx" value="$(arg fx)" />
+      <arg name="fy" value="$(arg fy)" />
+      <arg name="max_vel" value="1.0" />
+      <arg name="max_acc" value="2.0" />
+      <arg name="max_jer" value="10.0" />
+      <arg name="planning_horizon" value="5.0" />
+      <arg name="point_num" value="0" />
+      <arg name="point0_x" value="0.0" />
+      <arg name="point0_y" value="0.0" />
+      <arg name="point0_z" value="0.0" />
+      <arg name="point1_x" value="0.0" />
+      <arg name="point1_y" value="0.0" />
+      <arg name="point1_z" value="0.0" />
+      <arg name="point2_x" value="0.0" />
+      <arg name="point2_y" value="0.0" />
+      <arg name="point2_z" value="0.0" />
+      <arg name="point3_x" value="0.0" />
+      <arg name="point3_y" value="0.0" />
+      <arg name="point3_z" value="0.0" />
+      <arg name="point4_x" value="0.0" />
+      <arg name="point4_y" value="0.0" />
+      <arg name="point4_z" value="0.0" />
+      <arg name="flight_type" value="1" />
+      <arg name="use_multitopology_trajs" value="false" />
+      <arg name="drone_id" value="0" />
+    </include>
+  </group>
+  <param name="/drone_0_diff_planner_node/grid_map/obstacles_inflation" value="0.25" />
+  <node pkg="diff_planner" type="traj_server" name="drone_0_traj_server" output="screen" required="true">
+    <remap from="~execution" to="/vln/planner/execution" />
+    <remap from="~heartbeat" to="/drone_0_traj_server/heartbeat" />
+    <remap from="/position_cmd" to="/drone_0_planning/pos_cmd" />
+    <param name="traj_server/yaw_dot_max" value="1.04719755" />
+    <param name="traj_server/yaw_dot_dot_max" value="2.0943951" />
+    <param name="initial_yaw" value="$(arg init_yaw)" />
+  </node>
+</launch>

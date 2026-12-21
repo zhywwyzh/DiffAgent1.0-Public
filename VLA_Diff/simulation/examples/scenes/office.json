@@ -1,0 +1,90 @@
+{
+  "scene": "office",
+  "sampling_bounds": [
+    -16,
+    5,
+    -1,
+    19,
+    1,
+    1.8
+  ],
+  "step_m": 0.4,
+  "targets": [
+    {
+      "path": "Props[7]/Bench_leather (2)[312]",
+      "label": "长凳",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Bookshelf_A[314]",
+      "label": "书柜",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Cabinet_A (4)[313]",
+      "label": "金属储物柜",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Chair_office_leather[96]",
+      "label": "黑色办公椅",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Chair_office_leather (2)[259]",
+      "label": "黑色办公椅",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Chair_office_leather (1)[268]",
+      "label": "黑色办公椅",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Chair_office_leather (3)[275]",
+      "label": "黑色办公椅",
+      "color": ""
+    },
+    {
+      "path": "Props[7]/Water_dispenser[399]",
+      "label": "饮水机",
+      "color": ""
+    },
+    {
+      "path": "Doors[9]/Door_Metal_Gray (4)[5]",
+      "label": "灰色门",
+      "color": "灰色"
+    }
+  ],
+  "qa": [
+    {
+      "target_path": "Props[7]/Chair_office_leather[96]",
+      "question": "请只回答一个颜色词：正前方办公椅的椅背主要是什么颜色？",
+      "accepted_answers": [
+        "黑色",
+        "黑",
+        "深灰色"
+      ]
+    },
+    {
+      "target_path": "Props[7]/Bookshelf_A[314]",
+      "question": "请只回答物品类别：正前方架子上主要放着什么？",
+      "accepted_answers": [
+        "书",
+        "书籍",
+        "书本",
+        "图书"
+      ]
+    },
+    {
+      "target_path": "Props[7]/Bench_leather (2)[312]",
+      "question": "画面中墙边的长凳是否有靠背？请只回答“有”或“没有”。",
+      "accepted_answers": [
+        "没有",
+        "无",
+        "没有靠背",
+        "无靠背"
+      ]
+    }
+  ]
+}

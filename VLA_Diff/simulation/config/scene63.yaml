@@ -1,0 +1,8 @@
+# Habitat-GS scene63. Origin at local floor, ROS +Z up.
+init_x: 0.0
+init_y: 0.0
+init_z: 1.35
+init_yaw_deg: 280
+ground_height: 0.1
+map_size_x: 60.0
+map_size_y: 60.0

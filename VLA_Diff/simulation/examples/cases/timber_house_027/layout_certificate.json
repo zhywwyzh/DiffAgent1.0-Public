@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "case_id": "timber_house_027",
+  "scene": "timber_house",
+  "kind": "indoor",
+  "start_inside": true,
+  "goal_inside": true,
+  "entire_reference_inside": true,
+  "boundary_margin_m": 0.3,
+  "domain_sha256": "476318b565e23dd283f930de2ebd663e832e097acc45d592715d5b9ea174f036",
+  "reference_input_sha256": "990d677f379a3060b612c801c2668dc3cc43289c88bc48109350a5c7860f3776",
+  "method": "Point-in-polygon and continuous segment-to-boundary clearance; scene Collider clearance certified separately."
+}

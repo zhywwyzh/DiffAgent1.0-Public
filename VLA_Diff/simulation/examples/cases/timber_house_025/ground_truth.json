@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "565642ffb26c469b7f0351f0528af9b02ae7f77d5a7bd3f759b35a54980f6682",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "accepted_answers": [
+    "蓝色",
+    "蓝",
+    "深蓝色",
+    "藏青色"
+  ],
+  "answer_rule": "Normalized short reference answer, reviewed against start.jpg",
+  "target": {
+    "path": "Bespoke furniture[1]/Navy blue tailored sectional sofa[33]",
+    "name": "Navy blue tailored sectional sofa",
+    "id": "148434d671a2ccbae2aa",
+    "center": {
+      "x": -2.299999952316284,
+      "y": -6.073512077331543,
+      "z": 0.6763660907745361
+    },
+    "size": {
+      "x": 3.388000011444092,
+      "y": 1.9650249481201172,
+      "z": 1.1427321434020996
+    },
+    "colliderCount": 36,
+    "materials": [
+      "cream",
+      "linen",
+      "navy",
+      "rust",
+      "sage",
+      "walnut"
+    ]
+  },
+  "visibility_certificate": {
+    "node": 435,
+    "visible_pixels": 25746,
+    "projected_pixels": 25784,
+    "target_path": "Bespoke furniture[1]/Navy blue tailored sectional sofa[33]",
+    "fraction": 0.9985262155532837
+  },
+  "asset_dependency_hash": "3210ff2b804a07d33751d67ad234a0b5",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "fb3eb93806a52cc69f230ca70c1c807351afe2b466375ec7213d653f8d786f7e",
+  "layout_domain": "domains/timber_house.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -2.4,
+      "y": -3.2,
+      "z": 1.25
+    },
+    "yaw_deg": -88.00688
+  }
+}

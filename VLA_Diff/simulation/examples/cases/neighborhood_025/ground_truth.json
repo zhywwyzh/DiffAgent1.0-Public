@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "accepted_answers": [
+    "黑色",
+    "黑",
+    "深灰色"
+  ],
+  "answer_rule": "Normalized short reference answer, reviewed against start.jpg",
+  "target": {
+    "path": "Exterior_Props[6]/Trashbin[374]",
+    "name": "Trashbin",
+    "id": "94f39ceb8b41880d00b0",
+    "center": {
+      "x": 3.983971118927002,
+      "y": -3.631402015686035,
+      "z": 0.5183451175689697
+    },
+    "size": {
+      "x": 0.610600471496582,
+      "y": 0.7039310932159424,
+      "z": 1.0505268573760986
+    },
+    "colliderCount": 2,
+    "materials": [
+      "Trashbin"
+    ]
+  },
+  "visibility_certificate": {
+    "node": 1779,
+    "visible_pixels": 1033,
+    "projected_pixels": 1505,
+    "target_path": "Exterior_Props[6]/Trashbin[374]",
+    "fraction": 0.6863787174224854
+  },
+  "asset_dependency_hash": "55c53bc20d1967cb2cb12cf64fc5568f",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "b1d0de16bd58c8bd3c128d4740774c545c9d34802e9ccf996037a470ada07299",
+  "layout_domain": "domains/neighborhood.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": 0.4,
+      "y": -6.8,
+      "z": 1.25
+    },
+    "yaw_deg": 41.47998
+  }
+}

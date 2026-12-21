@@ -1,0 +1,8 @@
+# Inside the south cross aisle, looking north toward assembly cell 01.
+init_x: -2.4
+init_y: -6.5
+init_z: 1.45
+init_yaw_deg: 90.0
+ground_height: 0.1
+map_size_x: 40.0
+map_size_y: 32.0
