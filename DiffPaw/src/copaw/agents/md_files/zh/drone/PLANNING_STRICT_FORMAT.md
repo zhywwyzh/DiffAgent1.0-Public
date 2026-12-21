@@ -37,9 +37,15 @@ summary: "计划模式严格格式示例"
     "goal": "一句话说明总体目标",
     "steps": [
       {
-        "title": "飞到目标物体附近",
+        "title": "飞到目标物体前方1米",
         "task_id": 0,
-        "string": "Reach the target object"
+        "string": "靠近目标物体前方1米",
+        "tool_name": "navigation.vln",
+        "tool_input": {
+          "object": "目标物体",
+          "bearing": "front",
+          "distance_m": 1.0
+        }
       },
       {
         "title": "调用视觉分析确认结果",
@@ -78,9 +84,8 @@ summary: "计划模式严格格式示例"
 - `task_id` 必须是数字，只能从 `[0, 1, 2, 3, 4, 5, 6, 7]` 中选择
 - 映射关系：`0=飞行动作`，`1=跟踪动作`，`2=探索动作`，`3=户外导航`，`4=视觉问答`，`5=工具调用(非导航)`，`6=地图搜索`，`7=智能导航`
 - 工具步骤优先提供 `title`、`tool_name`、`tool_input`；需要条件续规划时再补 `replan_instruction`
-- `task_id=0/1/2/3/7` 的步骤不要输出 `tool_name`
-- **所有导航步骤都必须额外输出顶层 `destination` 字段**：户外 `task_id=3`、室内地图搜索 `task_id=6`、室内智能导航 `task_id=7` 都要填写 `destination`，值只填写该步骤对应的目的地名称，不要包含“导航到/户外导航到/室内导航到/地图搜索/门口/附近/位置”等动作前后缀
-- 当一次请求包含多个不同的导航目标时（例如先导航到 A，再导航到 B），每组导航链路的 `destination` 必须分别填写各自的目的地，禁止所有导航步骤复用同一个目的地
+- 飞行/导航原子步骤优先使用 Diff-VLN 原生 `tool_name` + `tool_input`（并设 `task_id: 0`）：`basic_flight.translate`、`basic_flight.translate_clock`、`basic_flight.rotate`、`basic_flight.rotate_clock`、`basic_flight.return`、`basic_flight.return_to_object`、`navigation.vln`，以及显式控制 `takeoff`、`landing`、`emergency-stop`
+- `navigation.vln` 在 `bearing="none"` 时禁止传 `distance_m`
 - 不要为普通飞行动作编造 `tool_name="flight"`、`tool_name="vla"` 这类伪工具字段
 - `title` 用中文展示文案，保持短句；地图搜索（`task_id=6`）和智能导航（`task_id=7`）步骤的 `title` 必须包含用户指定的具体目标名称，例如"地图搜索最大的黄色充电柜位置"、"智能导航到最大的黄色充电柜"，禁止写成"地图搜索目标位置"或"智能导航到目标"这类不含具体目标的占位文案
 - `string` 必须是标准动作格式，不要写解释

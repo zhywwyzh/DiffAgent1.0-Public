@@ -27,12 +27,42 @@ from .models import (
     normalize_flight_task_id,
     resolve_flight_task_id,
 )
+from .vln_tools import (
+    DIFF_VLN_TOOL_SCHEMA,
+    VLN_ALL_TOOL_NAMES,
+    VLN_ANSWER_TOOL_NAME,
+    VLN_CONTROL_NAMES,
+    VLN_FLIGHT_TOOL_NAMES,
+    build_vln_tool_capability_guide,
+    build_vln_tool_payload,
+    classify_vln_outcome,
+    infer_vln_tool_call_from_text,
+    is_vln_control_name,
+    is_vln_dispatchable_tool,
+    is_vln_tool_name,
+    normalize_vln_control_name,
+    validate_vln_tool_call,
+)
 
 if TYPE_CHECKING:
     from .service import FlightService
 
 __all__ = [
+    "DIFF_VLN_TOOL_SCHEMA",
+    "VLN_ALL_TOOL_NAMES",
+    "VLN_ANSWER_TOOL_NAME",
+    "VLN_CONTROL_NAMES",
+    "VLN_FLIGHT_TOOL_NAMES",
     "build_ros_task_capability_guide",
+    "build_vln_tool_capability_guide",
+    "build_vln_tool_payload",
+    "classify_vln_outcome",
+    "infer_vln_tool_call_from_text",
+    "is_vln_control_name",
+    "is_vln_dispatchable_tool",
+    "is_vln_tool_name",
+    "normalize_vln_control_name",
+    "validate_vln_tool_call",
     "DEFAULT_FLIGHT_TASK_ID",
     "EXPLORATION_FLIGHT_TASK_ID",
     "FlightService",

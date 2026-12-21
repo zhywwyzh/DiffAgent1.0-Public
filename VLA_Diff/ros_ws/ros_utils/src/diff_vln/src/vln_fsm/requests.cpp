@@ -1,7 +1,5 @@
 #include "diff_vln/vln_fsm/state_machine.hpp"
 
-#include "diff_vln/inference/operator_commands.hpp"
-
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -56,10 +54,26 @@ void DiffVlnFsm::requestCallback(const quadrotor_msgs::VlnRequestConstPtr& messa
   ROS_INFO(
       "[diff-vln-fsm] New VlnRequest received: %s",
       prompt.c_str());
-  // Exact standalone controls use a deterministic local parser.
-  const auto local_control = diff_vln::parse_native_operator_command(prompt);
+  // Accept ONLY structured tool-call envelopes (`diff_vln.tool_call/v1`) from the upstream Agent.
+  std::optional<diff_vln::ParsedCommand> local_control;
+  std::optional<diff_vln::TextCommandPlan> direct_plan;
+  bool direct_local = false;
+  try {
+    direct_plan = diff_vln::parse_direct_tool_call(prompt, &direct_local);
+  } catch (const std::exception& error) {
+    ROS_WARN("[diff-vln-fsm] rejected invalid direct tool call: %s", error.what());
+    rejectIncomingRequest("[理解失败] 工具调用格式或参数无效，未执行动作");
+    return;
+  }
+  if (!direct_plan) {
+    ROS_WARN("[diff-vln-fsm] rejected non-tool-use request (expected diff_vln.tool_call/v1)");
+    rejectIncomingRequest("[拒绝] diff-vln 仅接受 Agent 的结构化 tool-use 指令 (diff_vln.tool_call/v1)");
+    return;
+  }
+  if (direct_local && direct_plan->commands.size() == 1)
+    local_control = direct_plan->commands.front();
   if (local_control && local_control->kind == diff_vln::CommandKind::EmergencyStop) {
-    enterEmergencyStop("operator request");
+    enterEmergencyStop("agent request");
     return;
   }
   if (prompt.front() == '/') {
@@ -103,8 +117,9 @@ void DiffVlnFsm::requestCallback(const quadrotor_msgs::VlnRequestConstPtr& messa
     else rejectIncomingRequest(reason, rejected_generation);
     return;
   }
-  publishNavigationProgress(local_control ? "[理解指令] 已匹配本地起降指令，正在检查执行条件"
-                                          : "[理解指令] 正在识别目标和动作");
+  publishNavigationProgress(local_control
+                                ? "[理解指令] 已接收控制指令，正在检查执行条件"
+                                : "[理解指令] 已接收结构化工具调用，正在校验执行条件");
 }
 
 void DiffVlnFsm::acceptToolPlan(
@@ -206,21 +221,19 @@ std::pair<int, std::string> DiffVlnFsm::execTextQueuedLocked() {
 
 void DiffVlnFsm::execTextPlanning(int generation, const std::string& prompt) {
   try {
-    const auto cancelled = [this, generation] {
-      std::lock_guard<std::mutex> guard(lock_);
-      return generation != task_generation_ || !ros::ok();
-    };
-    const auto local = diff_vln::parse_native_operator_command(prompt);
-    diff_vln::TextCommandPlan plan;
-    if (local) plan.commands.push_back(*local);
-    else plan = diff_vln::plan_native_tools(config_.model_url, prompt,
-                                             config_.text_planning_timeout, cancelled);
-    acceptToolPlan(plan, generation, local.has_value());
+    bool is_local_control = false;
+    const auto direct_plan =
+        diff_vln::parse_direct_tool_call(prompt, &is_local_control);
+    if (!direct_plan) {
+      rejectIncomingRequest("[拒绝] diff-vln 仅接受 Agent 的结构化 tool-use 指令 (diff_vln.tool_call/v1)", generation);
+      return;
+    }
+    acceptToolPlan(*direct_plan, generation, is_local_control);
   } catch (const std::exception& error) {
-    ROS_WARN("[diff-vln-fsm] tool planning rejected: %s", error.what());
-    rejectIncomingRequest("[理解失败] 工具计划无效、模型不可用或超时，请重试或使用 /stop", generation);
+    ROS_WARN("[diff-vln-fsm] direct tool call rejected: %s", error.what());
+    rejectIncomingRequest("[理解失败] 直接工具调用参数无效，未发送飞行动作", generation);
   } catch (...) {
-    rejectIncomingRequest("[理解失败] 工具规划异常，未发送飞行动作", generation);
+    rejectIncomingRequest("[理解失败] 工具调用解析异常，未发送飞行动作", generation);
   }
 }
 

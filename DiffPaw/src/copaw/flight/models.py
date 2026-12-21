@@ -10,6 +10,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .vln_tools import build_vln_tool_payload, build_vln_tool_capability_guide
+
 FlightStepStatus = Literal["pending", "running", "done", "fail"]
 FlightSessionStatus = Literal[
     "draft",
@@ -384,24 +386,8 @@ def get_flight_task_display_name(task_id: int | None, language: str = "zh") -> s
 
 
 def build_ros_task_capability_guide() -> str:
-    """Return a short human-readable guide for ROS task_id capabilities."""
-    lines = [
-        "task_id 枚举约定：`0=飞行动作(VLA)`，`1=跟踪动作(Tracking)`，`2=探索动作(Exploration)`，`3=户外导航(Outdoor Navigation)`，`4=视觉问答(VQA)`，`5=工具调用(TOOL)`，`6=地图搜索(Map Search)`，`7=室内导航(Indoor Navigation)`。",
-        "其中 `0/1/2/3/6/7` 会通过 `AgentPrompt` 下发到 ROS；`4/5` 由 CoPaw 本地执行。",
-        "`0 (飞行动作/VLA)` 可解析的动作类别："
-        f" {', '.join(ROS_TASK_ID_CAPABILITIES[DEFAULT_FLIGHT_TASK_ID])}。",
-        "`1 (跟踪动作/Tracking)` 预留给目标跟踪类指令："
-        f" {', '.join(ROS_TASK_ID_CAPABILITIES[TRACKING_FLIGHT_TASK_ID])}。",
-        "`2 (探索动作/Exploration)` 用于探索类指令："
-        f" {', '.join(ROS_TASK_ID_CAPABILITIES[EXPLORATION_FLIGHT_TASK_ID])}。",
-        "`3 (户外导航/Outdoor Navigation)` 用于GPS导航："
-        f" {', '.join(ROS_TASK_ID_CAPABILITIES[OUTDOOR_NAVIGATION_FLIGHT_TASK_ID])}。",
-        "`4 (视觉问答/VQA)` 用于 `vision_analyze`、视频总结、结束录制并输出观察结果等视觉结果型步骤。",
-        "`5 (工具调用/TOOL)` 用于开始录制、天气查询等非导航通用工具步骤。",
-        "`6 (地图搜索/Map Search)` 对应端侧场景图检索（SceneNav）；规划输出的 `amap_navigation` 类工具步会在归一化时转为 `task_id=6` 且无 `tool_name`，由后端执行而非 CoPaw 本地高德调用。",
-        "`7 (室内导航/Indoor Navigation)` 用于场景图导航主线步骤，与 `6` 配对下发到 ROS。",
-    ]
-    return "\n".join(lines)
+    """Return a short human-readable guide for Diff-VLN tool-use capabilities."""
+    return build_vln_tool_capability_guide()
 
 
 def utc_now_iso() -> str:
@@ -477,7 +463,7 @@ class FlightSession(BaseModel):
 
 
 class FlightTaskEnvelope(BaseModel):
-    """Internal CoPaw payload translated into a ROS AgentPrompt message."""
+    """Internal CoPaw payload translated into a ROS VlnRequest tool-call message."""
 
     flight_session_id: str
     chat_id: str
@@ -485,6 +471,8 @@ class FlightTaskEnvelope(BaseModel):
     task_id: int
     string: str
     title: str
+    tool_name: str | None = None
+    tool_input: dict[str, Any] = Field(default_factory=dict)
     sent_at: str = Field(default_factory=utc_now_iso)
 
     @field_validator("task_id", mode="before")
@@ -494,16 +482,30 @@ class FlightTaskEnvelope(BaseModel):
 
     @model_validator(mode="after")
     def _normalize_task_id(self) -> "FlightTaskEnvelope":
-        self.task_id = resolve_flight_task_id(
-            self.task_id,
-            string=self.string,
-            title=self.title,
-        )
+        if not self.tool_name:
+            self.task_id = resolve_flight_task_id(
+                self.task_id,
+                string=self.string,
+                title=self.title,
+            )
         return self
 
     @property
+    def request_id(self) -> str:
+        return f"copaw/{self.flight_session_id}/{self.step_id}"
+
+    @property
+    def vln_request_prompt(self) -> str:
+        return build_vln_tool_payload(
+            request_id=self.request_id,
+            tool_name=self.tool_name,
+            tool_input=self.tool_input,
+            fallback_prompt=self.string,
+        )
+
+    @property
     def prompt(self) -> str:
-        return self.string
+        return self.vln_request_prompt
 
     @property
     def ros_task_ids(self) -> list[int]:

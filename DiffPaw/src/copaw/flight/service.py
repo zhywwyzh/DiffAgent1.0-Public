@@ -46,6 +46,7 @@ from .models import (
     utc_now_iso,
 )
 from .ros_bridge import FlightRosBridge
+from .vln_tools import VLN_ANSWER_TOOL_NAME, is_vln_dispatchable_tool
 from ..vision import VisionEvent, VisionService, is_background_vision_step
 
 logger = logging.getLogger(__name__)
@@ -972,6 +973,8 @@ class FlightService:
                     task_id=DEFAULT_FLIGHT_TASK_ID,
                     string="急停",
                     title="紧急停止",
+                    tool_name="emergency-stop",
+                    tool_input={},
                 )
             self._clear_published_navigation_path(
                 chat_id=chat_id,
@@ -2262,6 +2265,8 @@ class FlightService:
             task_id=step.task_id,
             string=step.string,
             title=step.title or step.string,
+            tool_name=step.tool_name,
+            tool_input=dict(step.tool_input or {}),
         )
 
     @staticmethod
@@ -2821,7 +2826,22 @@ class FlightService:
                 f"Starting background vision step: {step.title}",
             )
             return await self._start_background_vision_step(chat_id, session_id, step)
-        if step.tool_name:
+        if step.tool_name and step.tool_name.strip() == VLN_ANSWER_TOOL_NAME:
+            answer_text = str((step.tool_input or {}).get("text") or step.string or "").strip()
+            await self._push_chat_update(chat_id, answer_text or step.title)
+            result = await self._complete_step(
+                chat_id=chat_id,
+                session_id=session_id,
+                step_id=step.id,
+                detail=answer_text or "Completed respond.answer step.",
+            )
+            if result is not None:
+                return result
+            session = await self.get_session(chat_id)
+            if session is None:
+                raise ValueError(f"No flight session found for chat {chat_id}")
+            return session
+        if step.tool_name and not is_vln_dispatchable_tool(step.tool_name):
             await self._push_chat_update(chat_id, f"Executing tool step: {step.title}")
             return await self._execute_tool_step(chat_id, session_id, step)
         if self._is_local_hover_step(step):

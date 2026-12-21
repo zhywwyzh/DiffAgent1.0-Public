@@ -37,9 +37,15 @@ After the unified precheck, only one of the following three structures is allowe
     "goal": "One sentence describing the overall goal",
     "steps": [
       {
-        "title": "Fly to the target object",
+        "title": "Fly 1m in front of the target object",
         "task_id": 0,
-        "string": "Reach the target object"
+        "string": "Move to 1m in front of the target object",
+        "tool_name": "navigation.vln",
+        "tool_input": {
+          "object": "target object",
+          "bearing": "front",
+          "distance_m": 1.0
+        }
       },
       {
         "title": "Call vision analysis to confirm result",
@@ -78,9 +84,8 @@ Step requirements:
 - `task_id` must be a number, chosen only from `[0, 1, 2, 3, 4, 5, 6, 7]`
 - Mapping: `0=flight action`, `1=tracking action`, `2=exploration action`, `3=outdoor navigation`, `4=visual QA`, `5=tool call (non-navigation)`, `6=map search`, `7=indoor navigation`
 - Tool steps should preferably provide `title`, `tool_name`, `tool_input`; add `replan_instruction` only when conditional replanning is needed
-- Steps with `task_id=0/1/2/3/7` must not output `tool_name`
-- **All navigation steps must additionally output a top-level `destination` field**: outdoor `task_id=3`, indoor map search `task_id=6`, and indoor navigation `task_id=7` all require `destination`, whose value is only the destination name of that step; do not include action prefixes or suffixes such as "navigate to / outdoor navigation to / indoor navigation to / map search / entrance / nearby / location"
-- When a single request contains multiple distinct navigation targets (e.g. navigate to A, then B), each navigation chain's `destination` must be filled with its own target; never reuse the same destination across all navigation steps
+- Atomic flight/navigation steps should use Diff-VLN native `tool_name` + `tool_input` (with `task_id: 0`): `basic_flight.translate`, `basic_flight.translate_clock`, `basic_flight.rotate`, `basic_flight.rotate_clock`, `basic_flight.return`, `basic_flight.return_to_object`, `navigation.vln`, plus explicit controls `takeoff`, `landing`, `emergency-stop`
+- For `navigation.vln`, never pass `distance_m` when `bearing="none"`
 - Do not fabricate pseudo-tool fields such as `tool_name="flight"` or `tool_name="vla"` for ordinary flight actions
 - `title` is the display label; keep it short; for map search (task_id=6) and indoor navigation (task_id=7) steps, `title` must include the specific target name the user specified — e.g., "Map search for the largest yellow charging cabinet", "Indoor navigation to the largest yellow charging cabinet" — placeholder titles such as "Map search target location" or "Indoor navigation to target" that omit the actual target name are forbidden
 - `string` must be in standard action format; do not write explanations

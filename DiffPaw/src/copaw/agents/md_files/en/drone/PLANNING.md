@@ -37,15 +37,20 @@ This file does not repeat those general semantics. You must still follow them. T
 
 ## 3. ROS Dispatch and Executability Constraints
 
-Important: once the user confirms, these subtasks will be converted by CoPaw into ROS `quadrotor_msgs/AgentPrompt` messages and sent to VLA_Diff in order.
-Ordinary flight steps such as rotation, translation, entering, and returning are currently dispatched one by one and mapped to `task_id=0`; `Track/Follow $object` tracking steps map to `task_id=1`; exploration steps (including counting tasks) map to `task_id=2`. `task_id=3` is reserved for outdoor navigation. Vision-result tool steps use `task_id=4`, general non-navigation tool calls use `task_id=5`, map search steps use `task_id=6`, and indoor navigation mainline steps use `task_id=7`. Hover steps are special: CoPaw waits locally for the specified duration and does not send them to VLA.
-So you must finish the analysis yourself first, then output a directly dispatchable sequence of action / observation instructions for VLA.
-Do not put meta steps such as "analyze requirements", "understand the task", "confirm the route", or "check feasibility" into `<subtasks>`.
-Each subtask should be one concrete command the UAV can execute now, not a description of your planning process.
-Each line in `<subtasks>` will eventually map to a `task_id + prompt`, so every step must be one short, directly executable VLA instruction without explanations, reasons, status reports, or multiple actions mixed together.
+Important: once the user confirms, CoPaw converts these subtasks into **Diff-VLN native tool-use JSON** (`schema="diff_vln.tool_call/v1"`) and dispatches them sequentially over ROS `quadrotor_msgs/VlnRequest` on `/vln/input/request`.
+You (the CoPaw Agent) are responsible for decomposing multi-step requests into ordered single-step atomic tool calls, emitting `tool_name` + `tool_input` (with `task_id=0`) directly so `Diff-VLN` executes them without a redundant LLM call:
+- `basic_flight.translate`: `{"direction": "forward|backward|left|right|up|down|forward_left|forward_right|backward_left|backward_right", "distance_m": >0}`
+- `basic_flight.translate_clock`: `{"clock_hour": 1..12, "distance_m": >0}`
+- `basic_flight.rotate`: `{"direction": "left|right", "angle_deg": (0,180]}`
+- `basic_flight.rotate_clock`: `{"clock_hour": 1..12}`
+- `basic_flight.return`: `{"target": "origin|previous"}`
+- `basic_flight.return_to_object`: `{"object": "recorded object name"}`
+- `navigation.vln`: `{"object": "target name", "bearing": "none|left|right|above|front", "distance_m": >0 (optional only when bearing!=none)}`
+- Operator controls (only when explicitly requested): `takeoff`, `landing`, `emergency-stop` (`tool_input={}`)
+- Vision-result tool steps (`vision_analyze`, `finish_video_observation`) use `task_id=4`; non-navigation local tools (`start_video_observation`, `get_weather`) use `task_id=5`; hover steps (`Hover for N seconds`) wait locally in CoPaw and are not sent to Diff-VLN.
+Do not put meta steps such as "analyze requirements", "understand the task", "confirm the route", or "check feasibility" into the plan.
 - `task_id` in the plan JSON must be output directly as a number, never as a string label
-- Ordinary flight actions, tracking actions, exploration actions, and indoor navigation steps must not carry `tool_name`; `tool_name` is only for real tool calls
-- Do not fabricate pseudo-tool names such as `tool_name="flight"` or `tool_name="vla"` for ordinary flight actions
+- Use the exact Diff-VLN `tool_name` values above for atomic flight/navigation steps (do not fabricate pseudo-tool names such as `tool_name="flight"` or `tool_name="vla"`), and keep a short readable `string` / `title` for UI display.
 - During planning, assume action primitives complete their semantic goal perfectly. Do not add extra observation, tool, or fallback steps just because you worry about execution drift, localization error, perception failure, or whether the previous primitive really succeeded
 - In other words, execution success is an execution-layer concern, not a reason to insert planner-invented confirmation steps such as "confirm arrival" or "confirm we are now in front of the target"
 - **Strictly respect user intent boundaries**: only plan the steps the user explicitly requested; do not add extra actions on your own

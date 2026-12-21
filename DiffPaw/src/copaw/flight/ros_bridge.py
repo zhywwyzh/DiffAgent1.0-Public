@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 from .models import FlightStatusEvent, FlightTaskEnvelope, FlightTaskLogEntry
+from .vln_tools import DIFF_VLN_TOOL_SCHEMA, classify_vln_outcome
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ def _int_env(name: str, default: int) -> int:
 
 
 def _default_rostopic_publish_log_path() -> Path:
-    """Default NDJSON path for outbound AgentPrompt payloads (repo data/logs)."""
+    """Default NDJSON path for outbound VlnRequest payloads (repo data/logs)."""
     repo_root = Path(__file__).resolve().parents[3]
     return repo_root / "data" / "logs" / "rostopic_publish.jsonl"
 
@@ -57,7 +58,7 @@ def _serialize_ros_stamp(stamp) -> object | None:
 
 
 class FlightRosBridge:
-    """Publish flight tasks, normalize agent logs into status events, and append ROS topic logs."""
+    """Publish Diff-VLN tool-use VlnRequests and normalize VLN status events."""
 
     def __init__(
         self,
@@ -65,7 +66,15 @@ class FlightRosBridge:
     ) -> None:
         self.task_topic = os.environ.get(
             "COPAW_FLIGHT_TASK_TOPIC",
-            "agent_prompt",
+            "/vln/input/request",
+        )
+        self.vln_task_outcome_topic = os.environ.get(
+            "COPAW_VLN_TASK_OUTCOME_TOPIC",
+            "/monitor/task_outcome",
+        )
+        self.vln_command_status_topic = os.environ.get(
+            "COPAW_VLN_COMMAND_STATUS_TOPIC",
+            "/monitor/command_status",
         )
         self.agent_log_topic = os.environ.get(
             "COPAW_FLIGHT_AGENT_LOG_TOPIC",
@@ -95,9 +104,14 @@ class FlightRosBridge:
         self._rospy = None
         self._task_msg_cls = None
         self._publisher = None
+        self._outcome_subscriber = None
+        self._command_status_subscriber = None
         self._agent_log_subscriber = None
         self._enabled = False
         self._publish_seq = 0
+        self._state_lock = threading.Lock()
+        self._active_envelope: FlightTaskEnvelope | None = None
+        self._active_seen_running = False
         self._init_lock = threading.Lock()
         self._init_failed = False
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ros_bridge_init")
@@ -113,8 +127,8 @@ class FlightRosBridge:
 
             try:
                 import rospy  # type: ignore
-                from quadrotor_msgs.msg import AgentPrompt  # type: ignore
-                from std_msgs.msg import String  # type: ignore
+                from quadrotor_msgs.msg import VlnRequest  # type: ignore
+                from std_msgs.msg import Int32, String  # type: ignore
             except ModuleNotFoundError as exc:
                 logger.warning(
                     "Flight ROS bridge disabled because ROS Python dependencies are missing: %s",
@@ -130,7 +144,7 @@ class FlightRosBridge:
                 return
 
             self._rospy = rospy
-            self._task_msg_cls = AgentPrompt
+            self._task_msg_cls = VlnRequest
 
             try:
                 if not rospy.core.is_initialized():
@@ -142,8 +156,20 @@ class FlightRosBridge:
 
                 self._publisher = rospy.Publisher(
                     self.task_topic,
-                    AgentPrompt,
+                    VlnRequest,
                     queue_size=10,
+                )
+                self._outcome_subscriber = rospy.Subscriber(
+                    self.vln_task_outcome_topic,
+                    String,
+                    self._vln_task_outcome_callback,
+                    queue_size=50,
+                )
+                self._command_status_subscriber = rospy.Subscriber(
+                    self.vln_command_status_topic,
+                    Int32,
+                    self._vln_command_status_callback,
+                    queue_size=50,
                 )
                 self._agent_log_subscriber = rospy.Subscriber(
                     self.agent_log_topic,
@@ -153,9 +179,10 @@ class FlightRosBridge:
                 )
                 self._enabled = True
                 logger.info(
-                    "Flight ROS bridge started: task_topic=%s agent_log_topic=%s",
+                    "Flight ROS bridge started (Diff-VLN tool-use): task_topic=%s outcome_topic=%s status_topic=%s",
                     self.task_topic,
-                    self.agent_log_topic,
+                    self.vln_task_outcome_topic,
+                    self.vln_command_status_topic,
                 )
             except Exception:
                 logger.exception("Failed to start flight ROS bridge")
@@ -203,22 +230,23 @@ class FlightRosBridge:
 
     def stop(self) -> None:
         """Unregister ROS pub/sub if they were created."""
-        if self._agent_log_subscriber is not None:
-            try:
-                self._agent_log_subscriber.unregister()
-            except Exception:
-                logger.debug(
-                    "flight agent_log subscriber unregister failed",
-                    exc_info=True,
-                )
-            self._agent_log_subscriber = None
+        for attr in (
+            "_outcome_subscriber",
+            "_command_status_subscriber",
+            "_agent_log_subscriber",
+            "_publisher",
+        ):
+            handle = getattr(self, attr, None)
+            if handle is not None:
+                try:
+                    handle.unregister()
+                except Exception:
+                    logger.debug("flight %s unregister failed", attr, exc_info=True)
+                setattr(self, attr, None)
 
-        if self._publisher is not None:
-            try:
-                self._publisher.unregister()
-            except Exception:
-                logger.debug("flight publisher unregister failed", exc_info=True)
-            self._publisher = None
+        with self._state_lock:
+            self._active_envelope = None
+            self._active_seen_running = False
 
         self._enabled = False
 
@@ -229,9 +257,12 @@ class FlightRosBridge:
         """Return current bridge configuration."""
         return {
             "enabled": self._enabled,
+            "protocol": DIFF_VLN_TOOL_SCHEMA,
             "task_topic": self.task_topic,
+            "vln_task_outcome_topic": self.vln_task_outcome_topic,
+            "vln_command_status_topic": self.vln_command_status_topic,
             "agent_log_topic": self.agent_log_topic,
-            "task_message_type": "quadrotor_msgs/AgentPrompt",
+            "task_message_type": "quadrotor_msgs/VlnRequest",
             "agent_log_message_type": "std_msgs/String",
             "agent_prompt_log_enabled": self._agent_prompt_log_enabled,
             "agent_prompt_log_file": str(self._agent_prompt_log_path),
@@ -242,14 +273,15 @@ class FlightRosBridge:
         envelope: FlightTaskEnvelope,
         msg,
     ) -> None:
-        """Persist a copy of the outbound AgentPrompt before ROS publish."""
+        """Persist a copy of the outbound VlnRequest before ROS publish."""
         if not self._agent_prompt_log_enabled:
             return
 
         header = getattr(msg, "header", None)
         record = {
-            "log_version": 1,
+            "log_version": 2,
             "event": "rostopic_publish",
+            "protocol": DIFF_VLN_TOOL_SCHEMA,
             "ts_beijing": _beijing_now_iso(),
             "topic": self.task_topic,
             "header": {
@@ -259,13 +291,14 @@ class FlightRosBridge:
                     getattr(header, "stamp", None),
                 ),
             },
-            "task_id": list(getattr(msg, "task_id", []) or []),
             "prompt": getattr(msg, "prompt", "") or "",
             "envelope": {
                 "flight_session_id": envelope.flight_session_id,
                 "chat_id": envelope.chat_id,
                 "step_id": envelope.step_id,
                 "task_id": envelope.task_id,
+                "tool_name": envelope.tool_name,
+                "tool_input": envelope.tool_input,
                 "title": envelope.title,
                 "string": envelope.string,
             },
@@ -280,13 +313,13 @@ class FlightRosBridge:
                     file_obj.write("\n")
         except OSError:
             logger.warning(
-                "Failed to append agent prompt publish log to %s",
+                "Failed to append VlnRequest publish log to %s",
                 log_path,
                 exc_info=True,
             )
 
     def publish_task(self, envelope: FlightTaskEnvelope) -> bool:
-        """Publish a task envelope as quadrotor_msgs/AgentPrompt."""
+        """Publish a task envelope as quadrotor_msgs/VlnRequest (tool-use JSON)."""
         if (
             not self._enabled
             or self._publisher is None
@@ -299,26 +332,35 @@ class FlightRosBridge:
             return False
 
         try:
+            payload_prompt = envelope.vln_request_prompt
             msg = self._task_msg_cls()
             msg.header.seq = self._publish_seq
             msg.header.stamp = self._rospy.Time.now()
             msg.header.frame_id = self._build_frame_id(envelope)
-            msg.task_id = envelope.ros_task_ids
-            msg.prompt = envelope.prompt
+            msg.prompt = payload_prompt
         except ValueError:
             logger.exception(
-                "Skipping flight task publish because task_id is not ROS-publishable: %s",
-                envelope.task_id,
+                "Skipping flight task publish because tool-use payload is invalid: tool=%s input=%r",
+                envelope.tool_name,
+                envelope.tool_input,
             )
             return False
 
         self._append_rostopic_publish_log(envelope, msg)
+
+        with self._state_lock:
+            self._active_envelope = envelope
+            self._active_seen_running = False
 
         try:
             self._publisher.publish(msg)
             self._publish_seq += 1
             return True
         except Exception:
+            with self._state_lock:
+                if self._active_envelope is envelope:
+                    self._active_envelope = None
+                    self._active_seen_running = False
             logger.exception("Failed to publish flight task envelope")
             return False
 
@@ -391,6 +433,87 @@ class FlightRosBridge:
             return text
         return text[:max_len] + "...<truncated>"
 
+    def _emit_status_event(self, status_event: FlightStatusEvent) -> None:
+        try:
+            self._on_status_event(status_event)
+        except Exception:
+            logger.exception("Flight status event callback handler failed")
+
+    def _vln_task_outcome_callback(self, msg) -> None:
+        text = str(getattr(msg, "data", "") or "").strip()
+        classified = classify_vln_outcome(text)
+        if classified is None:
+            return
+
+        envelope_to_emit: FlightTaskEnvelope | None = None
+        with self._state_lock:
+            if self._active_envelope is None:
+                return
+            if classified == "running":
+                if self._active_seen_running:
+                    return
+                self._active_seen_running = True
+                envelope_to_emit = self._active_envelope
+            else:
+                if not self._active_seen_running:
+                    return
+                envelope_to_emit = self._active_envelope
+                self._active_envelope = None
+                self._active_seen_running = False
+
+        self._emit_status_event(
+            FlightStatusEvent(
+                flight_session_id=envelope_to_emit.flight_session_id,
+                chat_id=envelope_to_emit.chat_id,
+                step_id=envelope_to_emit.step_id,
+                task_id=envelope_to_emit.task_id,
+                status=classified,
+                detail=text,
+                raw_payload={
+                    "source": "diff_vln.monitor.task_outcome",
+                    "tool_name": envelope_to_emit.tool_name,
+                    "outcome": text,
+                },
+            )
+        )
+
+    def _vln_command_status_callback(self, msg) -> None:
+        try:
+            code = int(getattr(msg, "data", -1))
+        except (TypeError, ValueError):
+            return
+
+        envelope_to_emit: FlightTaskEnvelope | None = None
+        with self._state_lock:
+            if self._active_envelope is None:
+                return
+            if code == 0:  # kCommandStatusRunning
+                self._active_seen_running = True
+                return
+            if code in (1, 2) and self._active_seen_running:
+                envelope_to_emit = self._active_envelope
+                self._active_envelope = None
+                self._active_seen_running = False
+
+        if envelope_to_emit is None:
+            return
+
+        self._emit_status_event(
+            FlightStatusEvent(
+                flight_session_id=envelope_to_emit.flight_session_id,
+                chat_id=envelope_to_emit.chat_id,
+                step_id=envelope_to_emit.step_id,
+                task_id=envelope_to_emit.task_id,
+                status="done",
+                detail=f"Diff-VLN command_status={code}",
+                raw_payload={
+                    "source": "diff_vln.monitor.command_status",
+                    "tool_name": envelope_to_emit.tool_name,
+                    "command_status": code,
+                },
+            )
+        )
+
     def _task_log_callback(self, msg) -> None:
         raw = getattr(msg, "data", "")
         try:
@@ -411,9 +534,4 @@ class FlightRosBridge:
             )
             return
 
-        status_event = entry.to_status_event()
-
-        try:
-            self._on_status_event(status_event)
-        except Exception:
-            logger.exception("Flight status event callback handler failed")
+        self._emit_status_event(entry.to_status_event())
