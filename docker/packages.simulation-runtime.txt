@@ -1,0 +1,10 @@
+ros-noetic-mavros-msgs
+ros-noetic-visualization-msgs
+ros-noetic-std-srvs
+ros-noetic-tf2-msgs
+libcurl4
+libjsoncpp1
+libyaml-cpp0.6
+libarmadillo9
+python3-yaml
+ca-certificates

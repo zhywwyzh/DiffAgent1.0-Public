@@ -1,0 +1,158 @@
+{
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "probe_sha256": "d3ea5bbc42b7541a6e92e9d988a7eae1b6edec4a4a83009a8af609d567eb7fdf",
+  "exporter_sha256": "cff5d49bee5d943d773eded46162076a0026e67b6301041b746f0bcd505f94b8",
+  "eligible_targets": [
+    {
+      "path": "Exterior_Props[6]/Trashbin[374]",
+      "name": "Trashbin",
+      "id": "94f39ceb8b41880d00b0",
+      "center": {
+        "x": 3.983971118927002,
+        "y": -3.631402015686035,
+        "z": 0.5183451175689697
+      },
+      "size": {
+        "x": 0.610600471496582,
+        "y": 0.7039310932159424,
+        "z": 1.0505268573760986
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Trashbin"
+      ]
+    },
+    {
+      "path": "Exterior_Props[6]/Car_gray[304]",
+      "name": "Car_gray",
+      "id": "cadcc9e58bbc43dcce7e",
+      "center": {
+        "x": -12.850000381469727,
+        "y": 7.219103813171387,
+        "z": 0.6994917392730713
+      },
+      "size": {
+        "x": 4.276117324829102,
+        "y": 2.0334839820861816,
+        "z": 1.3989834785461426
+      },
+      "colliderCount": 1,
+      "materials": [
+        "Car_Gray"
+      ]
+    },
+    {
+      "path": "Exterior_Props[6]/Car[375]",
+      "name": "Car",
+      "id": "ce89663c6741e9ac2944",
+      "center": {
+        "x": 0.38910409808158875,
+        "y": -10.651601791381836,
+        "z": 1.090132713317871
+      },
+      "size": {
+        "x": 2.03348445892334,
+        "y": 4.376493453979492,
+        "z": 1.7451510429382324
+      },
+      "colliderCount": 1,
+      "materials": [
+        "Car_Red"
+      ]
+    },
+    {
+      "path": "Exterior_Props[6]/Trashbin (1)[207]",
+      "name": "Trashbin (1)",
+      "id": "7490d2665431a1b8f045",
+      "center": {
+        "x": 6.612029075622559,
+        "y": 3.7434017658233643,
+        "z": 0.5183451175689697
+      },
+      "size": {
+        "x": 0.610600471496582,
+        "y": 0.7039313316345215,
+        "z": 1.0505268573760986
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Trashbin"
+      ]
+    },
+    {
+      "path": "Exterior_Props[6]/Mailbox (3)[330]",
+      "name": "Mailbox (3)",
+      "id": "f5918be42ff28bea3573",
+      "center": {
+        "x": 3.6233534812927246,
+        "y": 4.527000427246094,
+        "z": 0.9260969161987305
+      },
+      "size": {
+        "x": 0.21185970306396484,
+        "y": 0.6100006103515625,
+        "z": 1.464569091796875
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Outside_Props"
+      ]
+    },
+    {
+      "path": "Exterior_Props[6]/Mailbox (1)[379]",
+      "name": "Mailbox (1)",
+      "id": "d4b2d30d8b14455b9d18",
+      "center": {
+        "x": 12.267723083496094,
+        "y": -4.611000061035156,
+        "z": 0.9182845950126648
+      },
+      "size": {
+        "x": 0.21186065673828125,
+        "y": 0.6100001335144043,
+        "z": 1.4645692110061646
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Outside_Props"
+      ]
+    },
+    {
+      "path": "Exterior_Props[6]/Mailbox (4)[290]",
+      "name": "Mailbox (4)",
+      "id": "1357b5e3751c9c9c0a79",
+      "center": {
+        "x": -15.46484375,
+        "y": -4.631999969482422,
+        "z": 0.8962845802307129
+      },
+      "size": {
+        "x": 0.21186065673828125,
+        "y": 0.6100001335144043,
+        "z": 1.464569091796875
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Outside_Props"
+      ]
+    }
+  ],
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "grid_step_m": 0.4000000059604645,
+  "semantic_review": "Review start images before release; do not infer answers from baseline outputs.",
+  "visibility_shader_sha256": "f447ca57070c502e7fa50f304714742f689d72a33259b5d8f44b071e1084def9",
+  "qa_review": "Reference answers checked against actual Unity captures and scene assets, independent of Qwen outputs",
+  "visibility_criteria": {
+    "resolution": [
+      320,
+      240
+    ],
+    "min_pixels": 40,
+    "min_fraction": 0.5,
+    "transparent_occluders": "conservatively opaque"
+  },
+  "data_version": "diff-vln-examples-v2",
+  "layout_domain_sha256": "1b93a70cefecc457afec9adc284f47f7c4f8e138db6cba85e0a39cef7a0bac39",
+  "recertification_exporter_sha256": "7a569794993da111c96675c2fcfe823d1002d3bc417bd4c090dc7cbc3de58705",
+  "layout_review": "Reviewed structural indoor footprints (Office/TimberHouse) or central outdoor neighborhood. Start, reference endpoint and every continuous reference segment checked with 0.30 m boundary margin."
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_027",
+  "scene": "timber_house",
+  "category": "qa",
+  "start": {
+    "position": {
+      "x": -0.799999,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -115.51388
+  },
+  "steps": [
+    {
+      "channel": "chat",
+      "instruction": "请只回答一个颜色词：蓝色沙发前的茶几桌面主要是什么颜色？"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

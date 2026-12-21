@@ -1,0 +1,22 @@
+--- a/include/optimizer/lbfgs.hpp
++++ b/include/optimizer/lbfgs.hpp
+@@ -1195,2 +1195,3 @@
+             end = 0;
++            bound = 0;
+             loop = 1;
+@@ -1281,6 +1282,7 @@
+-                if (param.max_iterations != 0 && param.max_iterations < k + 1)
++                if (param.max_iterations != 0 && k >= param.max_iterations)
+                 {
+                     /* Maximum number of iterations. */
+                     ret = LBFGSERR_MAXIMUMITERATION;
+                     break;
+                 }
++                ++k;
+@@ -1320,4 +1322,4 @@
+                     */
+-                    bound = (m <= k) ? m : k;
+-                    ++k;
++                    if (bound < m)
++                        ++bound;
+                     end = (end + 1) % m;

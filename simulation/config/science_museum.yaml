@@ -1,0 +1,8 @@
+# South lobby, looking north toward the large blue globe.
+init_x: 0.0
+init_y: -14.25
+init_z: 1.35
+init_yaw_deg: 90.0
+ground_height: 0.1
+map_size_x: 58.0
+map_size_y: 44.0

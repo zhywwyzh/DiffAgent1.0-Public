@@ -1,0 +1,19 @@
+{
+  "tcp_endpoint": {
+    "url": "https://github.com/Unity-Technologies/ROS-TCP-Endpoint.git",
+    "revision": "993d366b8900bf9f3d2da444fde64c0379b4dc7c",
+    "packages": ["."]
+  },
+  "planner": {
+    "url": "https://github.com/DifferentialRobotics/diff_planner.git",
+    "revision": "130bc209b396483e968a697472073f9000eae999",
+    "local_path": "open/src/diff_planner",
+    "packages": ["src/plan_manage", "src/plan_env", "src/path_searching", "src/traj_opt", "src/traj_utils"]
+  },
+  "utils": {
+    "url": "https://github.com/DifferentialRobotics/utils.git",
+    "revision": "cf5d705dd978fa3c54a7493bb151ae0863430bb8",
+    "local_path": "open/src/utils",
+    "packages": ["uav_utils", "uav_simulator/so3_control", "uav_simulator/so3_quadrotor_simulator"]
+  }
+}

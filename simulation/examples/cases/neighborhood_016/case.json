@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "neighborhood_016",
+  "scene": "neighborhood",
+  "category": "navigation",
+  "start": {
+    "position": {
+      "x": -6.4,
+      "y": 6.4,
+      "z": 1.25
+    },
+    "yaw_deg": 172.76259
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "移动到正前方的灰色汽车前1米处"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability.",
+  "view_condition": "clear_view"
+}

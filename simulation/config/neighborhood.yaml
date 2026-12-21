@@ -1,0 +1,8 @@
+# Certified neighborhood_002 start, inside the main built street layout.
+init_x: -10.0
+init_y: 2.0
+init_z: 1.25
+init_yaw_deg: 118.63767
+ground_height: 0.1
+map_size_x: 100.0
+map_size_y: 100.0

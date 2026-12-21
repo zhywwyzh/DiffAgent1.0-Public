@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "neighborhood_029",
+  "scene": "neighborhood",
+  "category": "rotate",
+  "start": {
+    "position": {
+      "x": -16.799999,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -15.0
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "向右原地旋转90度"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

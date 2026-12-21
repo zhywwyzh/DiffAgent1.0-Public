@@ -1,0 +1,24 @@
+{
+  "scene": "office",
+  "trajectory": "reference_path.csv",
+  "samples": 4,
+  "violations": 0,
+  "hitObjects": [],
+  "collision_free": true,
+  "endpoint": {
+    "x": -8.0,
+    "y": 15.800000190734863,
+    "z": 1.7999999523162842
+  },
+  "target_closest_point": {
+    "x": -7.971761226654053,
+    "y": 16.84486198425293,
+    "z": 1.7999999523162842
+  },
+  "target_distance_3d": 1.045243263244629,
+  "target_distance_xy": 1.045243263244629,
+  "grounding_min_distance": -1.0,
+  "scene_sha256": "831333da203b3d2ba2cc7c0d732c885bd1eff7a6247a441fe9e8e3b51f0f5508",
+  "radius_m": 0.22,
+  "asset_dependency_hash": "44a5d00ae2f77a24b678a3a7763cbb3c"
+}

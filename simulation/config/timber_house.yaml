@@ -1,0 +1,9 @@
+# Glass-free single-level custom residence. Unity = (ROS x, ROS z, ROS y).
+# Floor z=0; use the certified timber_house_001 pose facing the blue sofa.
+init_x: -3.2
+init_y: -3.2
+init_z: 1.25
+init_yaw_deg: -72.60916
+ground_height: 0.1
+map_size_x: 24.0
+map_size_y: 24.0

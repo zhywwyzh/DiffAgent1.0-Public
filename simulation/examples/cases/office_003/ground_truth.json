@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "831333da203b3d2ba2cc7c0d732c885bd1eff7a6247a441fe9e8e3b51f0f5508",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "target_visible_at_start": true,
+    "reference_edges_clear": true
+  },
+  "target": {
+    "path": "Props[7]/Cabinet_A (4)[313]",
+    "name": "Cabinet_A (4)",
+    "id": "0a1bfc440f38a3a2786f",
+    "center": {
+      "x": -7.124000072479248,
+      "y": 8.221025466918945,
+      "z": 2.192514657974243
+    },
+    "size": {
+      "x": 0.4845905303955078,
+      "y": 1.3080158233642578,
+      "z": 2.3900294303894043
+    },
+    "colliderCount": 10,
+    "materials": [
+      "MetalShelf"
+    ],
+    "label": "金属储物柜"
+  },
+  "standoff_m": 1.0,
+  "standoff_tolerance_m": 0.35,
+  "grounding_tolerance_m": 0.35,
+  "distance_metric": "closest_target_collider_3d",
+  "height_range_m": [
+    1.22,
+    2.0
+  ],
+  "visibility_certificate": {
+    "node": 1147,
+    "visible_pixels": 7269,
+    "projected_pixels": 7269,
+    "target_path": "Props[7]/Cabinet_A (4)[313]",
+    "fraction": 1.0
+  },
+  "reference_path": "reference_path.csv",
+  "asset_dependency_hash": "44a5d00ae2f77a24b678a3a7763cbb3c",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "36ba43ee69301d2da746b336be781c2baa7ff3e7056b478b26ca5a5eaf732ca3",
+  "layout_domain": "domains/office.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -6.0,
+      "y": 7.4,
+      "z": 1.8
+    },
+    "yaw_deg": 143.85375247308303
+  },
+  "goal_pose_role": "One geometry-clear reference solution; valid navigation endpoints are defined by the target standoff region, not this unique pose."
+}

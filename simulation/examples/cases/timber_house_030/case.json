@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_030",
+  "scene": "timber_house",
+  "category": "rotate",
+  "start": {
+    "position": {
+      "x": 4.400001,
+      "y": -5.2,
+      "z": 1.25
+    },
+    "yaw_deg": 60.0
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "向左原地旋转180度"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

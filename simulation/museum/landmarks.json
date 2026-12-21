@@ -1,0 +1,335 @@
+{
+    "schema": 1,
+    "width": 640,
+    "height": 480,
+    "scene": "science_museum",
+    "coordinate_frame": "ROS world (m), yaw from +X toward +Y",
+    "vertical_fov": 57.0,
+    "views": [
+        {
+            "id": "M01",
+            "target": "Blue globe",
+            "label": "地球仪",
+            "question": "前方球形展品上蓝色的部分代表什么？",
+            "answer": "海洋",
+            "image": "views/M01.jpg",
+            "camera_ros": {
+                "x": 0.0,
+                "y": -14.25,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -0.6678838729858398,
+                "y": -9.102060317993164,
+                "z": 2.3399999141693117
+            },
+            "yaw_deg": 90.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                0,
+                522,
+                430
+            ]
+        },
+        {
+            "id": "M02",
+            "target": "Blue directory",
+            "label": "航天展区导览牌",
+            "question": "蓝色导览牌最上方的英文单词是什么？",
+            "answer": "SPACE",
+            "image": "views/M02.jpg",
+            "camera_ros": {
+                "x": -3.430000066757202,
+                "y": -15.430000305175782,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -4.210000038146973,
+                "y": -12.289999961853028,
+                "z": 1.309999942779541
+            },
+            "yaw_deg": 104.0,
+            "visible_collider_bbox_xyxy": [
+                226,
+                56,
+                416,
+                436
+            ]
+        },
+        {
+            "id": "M03",
+            "target": "Orange directory",
+            "label": "工程展区导览牌",
+            "question": "橙色导览牌上编号 01 的展品是什么？",
+            "answer": "ROBOT",
+            "image": "views/M03.jpg",
+            "camera_ros": {
+                "x": 3.430000066757202,
+                "y": -15.430000305175782,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 4.210000038146973,
+                "y": -12.289999961853028,
+                "z": 1.309999942779541
+            },
+            "yaw_deg": 76.0,
+            "visible_collider_bbox_xyxy": [
+                224,
+                56,
+                414,
+                436
+            ]
+        },
+        {
+            "id": "M04",
+            "target": "Ringed planet",
+            "label": "土星环",
+            "question": "前方的行星模型有没有明显的行星环？",
+            "answer": "有",
+            "image": "views/M04.jpg",
+            "camera_ros": {
+                "x": -10.479999542236329,
+                "y": -15.130000114440918,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -16.209999084472658,
+                "y": -10.221419334411621,
+                "z": 4.824999809265137
+            },
+            "yaw_deg": 138.0,
+            "visible_collider_bbox_xyxy": [
+                80,
+                0,
+                510,
+                362
+            ]
+        },
+        {
+            "id": "M05",
+            "target": "Gold lunar lander",
+            "label": "月球着陆器",
+            "question": "着陆器下半部分的金属箔是什么颜色？",
+            "answer": "金色",
+            "image": "views/M05.jpg",
+            "camera_ros": {
+                "x": -10.130000114440918,
+                "y": -4.119999885559082,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -16.549999237060548,
+                "y": -0.5027675628662109,
+                "z": 2.8474762439727785
+            },
+            "yaw_deg": 147.0,
+            "visible_collider_bbox_xyxy": [
+                32,
+                12,
+                516,
+                368
+            ]
+        },
+        {
+            "id": "M06",
+            "target": "Lunar rover",
+            "label": "六轮月球车",
+            "question": "月球车的轮胎主要是什么颜色？",
+            "answer": "黑色",
+            "image": "views/M06.jpg",
+            "camera_ros": {
+                "x": -19.399999618530275,
+                "y": 5.659999847412109,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -16.630001068115236,
+                "y": 10.819999694824219,
+                "z": 1.715000033378601
+            },
+            "yaw_deg": 62.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                48,
+                592,
+                442
+            ]
+        },
+        {
+            "id": "M07",
+            "target": "Foucault pendulum",
+            "label": "傅科摆",
+            "question": "中央悬挂的金属球偏金色还是银色？",
+            "answer": "金色",
+            "image": "views/M07.jpg",
+            "camera_ros": {
+                "x": 0.0,
+                "y": -3.8499999046325685,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -0.16734528541564942,
+                "y": 1.559999942779541,
+                "z": 5.300392150878906
+            },
+            "yaw_deg": 85.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                184,
+                544,
+                462
+            ]
+        },
+        {
+            "id": "M08",
+            "target": "Sauropod skeleton",
+            "label": "长颈恐龙骨架",
+            "question": "前方展示的是动物骨架还是汽车模型？",
+            "answer": "动物骨架",
+            "image": "views/M08.jpg",
+            "camera_ros": {
+                "x": 3.5999999046325685,
+                "y": 3.759999990463257,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": -1.2868647575378419,
+                "y": 11.323999404907227,
+                "z": 3.1982500553131105
+            },
+            "yaw_deg": 120.0,
+            "visible_collider_bbox_xyxy": [
+                4,
+                0,
+                640,
+                366
+            ]
+        },
+        {
+            "id": "M09",
+            "target": "Double helix",
+            "label": "DNA 双螺旋",
+            "question": "前方彩色的分子模型呈什么形状？",
+            "answer": "双螺旋",
+            "image": "views/M09.jpg",
+            "camera_ros": {
+                "x": 4.0,
+                "y": -1.350000023841858,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 8.426717758178711,
+                "y": 3.1383631229400636,
+                "z": 3.2812602519989015
+            },
+            "yaw_deg": 45.0,
+            "visible_collider_bbox_xyxy": [
+                186,
+                0,
+                446,
+                392
+            ]
+        },
+        {
+            "id": "M10",
+            "target": "White service robot",
+            "label": "服务机器人",
+            "question": "人形机器人的外壳主要是什么颜色？",
+            "answer": "白色",
+            "image": "views/M10.jpg",
+            "camera_ros": {
+                "x": 19.229999542236329,
+                "y": -16.610000610351564,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 15.329999923706055,
+                "y": -10.121508598327637,
+                "z": 2.493000030517578
+            },
+            "yaw_deg": 121.0,
+            "visible_collider_bbox_xyxy": [
+                120,
+                8,
+                448,
+                344
+            ]
+        },
+        {
+            "id": "M11",
+            "target": "Gear train",
+            "label": "齿轮传动",
+            "question": "前方最大的齿轮是什么颜色？",
+            "answer": "橙色",
+            "image": "views/M11.jpg",
+            "camera_ros": {
+                "x": 19.0,
+                "y": -4.559999942779541,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 16.59000015258789,
+                "y": -0.008273601531982422,
+                "z": 2.315000295639038
+            },
+            "yaw_deg": 117.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                0,
+                640,
+                434
+            ]
+        },
+        {
+            "id": "M12",
+            "target": "Wind turbine",
+            "label": "风力发电",
+            "question": "风力发电机旁的太阳能板偏蓝色还是红色？",
+            "answer": "蓝色",
+            "image": "views/M12.jpg",
+            "camera_ros": {
+                "x": 10.199999809265137,
+                "y": 5.800000190734863,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 15.518856048583985,
+                "y": 11.05601692199707,
+                "z": 4.415766716003418
+            },
+            "yaw_deg": 44.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                0,
+                516,
+                422
+            ]
+        },
+        {
+            "id": "M13",
+            "target": "Wave exhibit",
+            "label": "波形摆阵",
+            "question": "一排小球是否悬挂在同一高度？",
+            "answer": "否",
+            "image": "views/M13.jpg",
+            "camera_ros": {
+                "x": 11.90999984741211,
+                "y": 6.340000152587891,
+                "z": 1.350000023841858
+            },
+            "center_ros": {
+                "x": 8.920000076293946,
+                "y": 9.960000038146973,
+                "z": 1.9272500276565552
+            },
+            "yaw_deg": 130.0,
+            "visible_collider_bbox_xyxy": [
+                0,
+                0,
+                544,
+                444
+            ]
+        }
+    ]
+}

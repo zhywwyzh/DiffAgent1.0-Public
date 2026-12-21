@@ -1,0 +1,8 @@
+# South plaza, looking north at the red telephone kiosk.
+init_x: -6.0
+init_y: -21.25
+init_z: 1.35
+init_yaw_deg: 90.0
+ground_height: 0.1
+map_size_x: 76.0
+map_size_y: 62.0

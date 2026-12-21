@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_019",
+  "scene": "timber_house",
+  "category": "navigation",
+  "start": {
+    "position": {
+      "x": -4.8,
+      "y": 0.4,
+      "z": 1.25
+    },
+    "yaw_deg": 171.81406
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "移动到百叶窗旁的米白色扶手椅前1米处"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability.",
+  "view_condition": "clear_view"
+}

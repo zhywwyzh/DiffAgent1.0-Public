@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "case_id": "neighborhood_030",
+  "scene": "neighborhood",
+  "kind": "outdoor_main_layout",
+  "start_inside": true,
+  "goal_inside": true,
+  "entire_reference_inside": true,
+  "boundary_margin_m": 0.3,
+  "domain_sha256": "1b93a70cefecc457afec9adc284f47f7c4f8e138db6cba85e0a39cef7a0bac39",
+  "reference_input_sha256": "a65433395a78c432ba41feb9555ea911185f5d171ab6c31c5234bef3a67cd21e",
+  "method": "Point-in-polygon and continuous segment-to-boundary clearance; scene Collider clearance certified separately."
+}

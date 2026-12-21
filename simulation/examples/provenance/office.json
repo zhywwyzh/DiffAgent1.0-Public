@@ -1,0 +1,205 @@
+{
+  "scene_sha256": "831333da203b3d2ba2cc7c0d732c885bd1eff7a6247a441fe9e8e3b51f0f5508",
+  "probe_sha256": "a6825cfb5ca08ffc8ff03ba61354de963ddd649b5a45df501031c1437ece320d",
+  "exporter_sha256": "cff5d49bee5d943d773eded46162076a0026e67b6301041b746f0bcd505f94b8",
+  "eligible_targets": [
+    {
+      "path": "Props[7]/Bench_leather (2)[312]",
+      "name": "Bench_leather (2)",
+      "id": "703d73724c8edde51448",
+      "center": {
+        "x": 4.1020002365112305,
+        "y": 6.375,
+        "z": 1.2475517988204956
+      },
+      "size": {
+        "x": 0.4873466491699219,
+        "y": 1.4820775985717773,
+        "z": 0.4980325698852539
+      },
+      "colliderCount": 1,
+      "materials": [
+        "Office_PropSet"
+      ]
+    },
+    {
+      "path": "Props[7]/Bookshelf_A[314]",
+      "name": "Bookshelf_A",
+      "id": "0259f9929f20f36ee70e",
+      "center": {
+        "x": -7.06680965423584,
+        "y": 6.422999858856201,
+        "z": 2.1750001907348633
+      },
+      "size": {
+        "x": 0.5863819122314453,
+        "y": 2.0299997329711914,
+        "z": 2.364999771118164
+      },
+      "colliderCount": 46,
+      "materials": [
+        "Books",
+        "Metal_Cleantiled",
+        "Other_WoodBlack_Tiled"
+      ]
+    },
+    {
+      "path": "Props[7]/Cabinet_A (4)[313]",
+      "name": "Cabinet_A (4)",
+      "id": "0a1bfc440f38a3a2786f",
+      "center": {
+        "x": -7.124000072479248,
+        "y": 8.221025466918945,
+        "z": 2.192514657974243
+      },
+      "size": {
+        "x": 0.4845905303955078,
+        "y": 1.3080158233642578,
+        "z": 2.3900294303894043
+      },
+      "colliderCount": 10,
+      "materials": [
+        "MetalShelf"
+      ]
+    },
+    {
+      "path": "Props[7]/Chair_office_leather[96]",
+      "name": "Chair_office_leather",
+      "id": "5f9ceb812a462d9c6e95",
+      "center": {
+        "x": -3.5380001068115234,
+        "y": 13.72599983215332,
+        "z": 1.6500000953674316
+      },
+      "size": {
+        "x": 0.6578898429870605,
+        "y": 0.7721652984619141,
+        "z": 1.3350000381469727
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Chair_and_Dresser"
+      ]
+    },
+    {
+      "path": "Props[7]/Chair_office_leather (2)[259]",
+      "name": "Chair_office_leather (2)",
+      "id": "290b6959f7cdb66e36b9",
+      "center": {
+        "x": -12.26099967956543,
+        "y": 13.72599983215332,
+        "z": 1.6500000953674316
+      },
+      "size": {
+        "x": 0.615478515625,
+        "y": 0.7406711578369141,
+        "z": 1.3350000381469727
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Chair_and_Dresser"
+      ]
+    },
+    {
+      "path": "Props[7]/Chair_office_leather (1)[268]",
+      "name": "Chair_office_leather (1)",
+      "id": "3631b8f027f710f39002",
+      "center": {
+        "x": -3.444000005722046,
+        "y": 17.033000946044922,
+        "z": 1.6500000953674316
+      },
+      "size": {
+        "x": 0.8676915168762207,
+        "y": 0.8105583190917969,
+        "z": 1.3350000381469727
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Chair_and_Dresser"
+      ]
+    },
+    {
+      "path": "Props[7]/Chair_office_leather (3)[275]",
+      "name": "Chair_office_leather (3)",
+      "id": "d782782e5f007ff97cdb",
+      "center": {
+        "x": -7.741000175476074,
+        "y": 17.179000854492188,
+        "z": 1.6500000953674316
+      },
+      "size": {
+        "x": 0.5895824432373047,
+        "y": 0.7208137512207031,
+        "z": 1.3350000381469727
+      },
+      "colliderCount": 2,
+      "materials": [
+        "Chair_and_Dresser"
+      ]
+    },
+    {
+      "path": "Props[7]/Water_dispenser[399]",
+      "name": "Water_dispenser",
+      "id": "991100609ea3ce7bad80",
+      "center": {
+        "x": 3.142165422439575,
+        "y": 14.646080017089844,
+        "z": 1.849123477935791
+      },
+      "size": {
+        "x": 0.3562188148498535,
+        "y": 0.33972740173339844,
+        "z": 1.6932469606399536
+      },
+      "colliderCount": 1,
+      "materials": [
+        "Water_Dispenser",
+        "Water_Dispenser_Watertank"
+      ]
+    },
+    {
+      "path": "Doors[9]/Door_Metal_Gray (4)[5]",
+      "name": "Door_Metal_Gray (4)",
+      "id": "dd653dfd9f763e78f86b",
+      "center": {
+        "x": -3.9936301708221436,
+        "y": 8.992650032043457,
+        "z": 2.150547981262207
+      },
+      "size": {
+        "x": 0.09988927841186523,
+        "y": 1.0030078887939453,
+        "z": 2.2925214767456055
+      },
+      "colliderCount": 1,
+      "materials": [
+        "Doors_Metal"
+      ],
+      "label": "灰色门"
+    }
+  ],
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "grid_step_m": 0.4000000059604645,
+  "semantic_review": "Review start images before release; do not infer answers from baseline outputs.",
+  "visibility_shader_sha256": "f447ca57070c502e7fa50f304714742f689d72a33259b5d8f44b071e1084def9",
+  "qa_review": "Reference answers checked against actual Unity captures and scene assets, independent of Qwen outputs",
+  "visibility_criteria": {
+    "resolution": [
+      320,
+      240
+    ],
+    "min_pixels": 40,
+    "min_fraction": 0.5,
+    "transparent_occluders": "conservatively opaque"
+  },
+  "data_version": "diff-vln-examples-v2",
+  "layout_domain_sha256": "944a3735fb616d442e96ff1d024100d871fe8ec90b6fa93bce08fc41f7a172ad",
+  "recertification_exporter_sha256": "7a569794993da111c96675c2fcfe823d1002d3bc417bd4c090dc7cbc3de58705",
+  "layout_review": "Reviewed structural indoor footprints (Office/TimberHouse) or central outdoor neighborhood. Start, reference endpoint and every continuous reference segment checked with 0.30 m boundary margin.",
+  "replacement_probe_sha256": "67bffd5154ef3727ce023a79e964889e8bcca030326359341d922e17c5e5856b",
+  "replaced_cases": [
+    "office_009",
+    "office_018"
+  ]
+}

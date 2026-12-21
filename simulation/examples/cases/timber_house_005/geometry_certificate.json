@@ -1,0 +1,24 @@
+{
+  "scene": "timber_house",
+  "trajectory": "reference_path.csv",
+  "samples": 3,
+  "violations": 0,
+  "hitObjects": [],
+  "collision_free": true,
+  "endpoint": {
+    "x": -6.400000095367432,
+    "y": 0.0,
+    "z": 1.25
+  },
+  "target_closest_point": {
+    "x": -7.228801727294922,
+    "y": 0.5783122777938843,
+    "z": 0.9922022819519043
+  },
+  "target_distance_3d": 1.0429846048355103,
+  "target_distance_xy": 1.0106221437454224,
+  "grounding_min_distance": -1.0,
+  "scene_sha256": "565642ffb26c469b7f0351f0528af9b02ae7f77d5a7bd3f759b35a54980f6682",
+  "radius_m": 0.22,
+  "asset_dependency_hash": "3210ff2b804a07d33751d67ad234a0b5"
+}

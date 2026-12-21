@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "565642ffb26c469b7f0351f0528af9b02ae7f77d5a7bd3f759b35a54980f6682",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "accepted_answers": [
+    "绿色",
+    "绿",
+    "深绿色"
+  ],
+  "answer_rule": "Normalized short reference answer, reviewed against start.jpg",
+  "target": {
+    "path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[4]",
+    "name": "Indoor plant in opaque ceramic pot",
+    "id": "364a14bf95a4bf9d5c5a",
+    "center": {
+      "x": -7.802562236785889,
+      "y": -6.999364852905273,
+      "z": 0.9049670696258545
+    },
+    "size": {
+      "x": 1.0742807388305664,
+      "y": 1.0903167724609375,
+      "z": 1.809934139251709
+    },
+    "colliderCount": 42,
+    "materials": [
+      "ceramic",
+      "leaf",
+      "leafLight",
+      "soil",
+      "walnut"
+    ]
+  },
+  "visibility_certificate": {
+    "node": 504,
+    "visible_pixels": 1327,
+    "projected_pixels": 1327,
+    "target_path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[4]",
+    "fraction": 1.0
+  },
+  "asset_dependency_hash": "3210ff2b804a07d33751d67ad234a0b5",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "68a73ec96083a40166a9fe0687bf9436e3b81e2246d56c4a971b4b067f21e52c",
+  "layout_domain": "domains/timber_house.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -8.4,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -82.59897
+  }
+}

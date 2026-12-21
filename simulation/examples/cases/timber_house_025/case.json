@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "timber_house_025",
+  "scene": "timber_house",
+  "category": "qa",
+  "start": {
+    "position": {
+      "x": -2.4,
+      "y": -3.2,
+      "z": 1.25
+    },
+    "yaw_deg": -88.00688
+  },
+  "steps": [
+    {
+      "channel": "chat",
+      "instruction": "请只回答一个颜色词：正前方沙发主体主要是什么颜色？"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

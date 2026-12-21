@@ -1,0 +1,81 @@
+{
+  "scene": "timber_house",
+  "sampling_bounds": [
+    -8.4,
+    8.4,
+    -7.2,
+    7.2,
+    0,
+    1.25
+  ],
+  "step_m": 0.4,
+  "targets": [
+    {
+      "path": "Bespoke furniture[1]/Navy blue tailored sectional sofa[33]",
+      "label": "蓝色沙发",
+      "color": "蓝色"
+    },
+    {
+      "path": "Bespoke furniture[1]/Linen reading armchair[3]",
+      "label": "音响柜旁的米白色扶手椅",
+      "color": ""
+    },
+    {
+      "path": "Bespoke furniture[1]/Solid oak dining table[18]",
+      "label": "餐桌",
+      "color": ""
+    },
+    {
+      "path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[4]",
+      "label": "盆栽",
+      "color": "绿色"
+    },
+    {
+      "path": "Bespoke furniture[1]/Linen reading armchair[13]",
+      "label": "百叶窗旁的米白色扶手椅",
+      "color": ""
+    },
+    {
+      "path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[31]",
+      "label": "盆栽",
+      "color": "绿色"
+    },
+    {
+      "path": "Bespoke furniture[1]/Sculpted walnut coffee table[34]",
+      "label": "茶几",
+      "color": "棕色"
+    }
+  ],
+  "qa": [
+    {
+      "target_path": "Bespoke furniture[1]/Navy blue tailored sectional sofa[33]",
+      "question": "请只回答一个颜色词：正前方沙发主体主要是什么颜色？",
+      "accepted_answers": [
+        "蓝色",
+        "蓝",
+        "深蓝色",
+        "藏青色"
+      ]
+    },
+    {
+      "target_path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[4]",
+      "question": "请只回答一个颜色词：正前方盆栽的叶片是什么颜色？",
+      "accepted_answers": [
+        "绿色",
+        "绿",
+        "深绿色"
+      ]
+    },
+    {
+      "target_path": "Bespoke furniture[1]/Sculpted walnut coffee table[34]",
+      "question": "请只回答一个颜色词：蓝色沙发前的茶几桌面主要是什么颜色？",
+      "accepted_answers": [
+        "棕色",
+        "棕",
+        "深棕色",
+        "褐色",
+        "深褐色"
+      ]
+    }
+  ]
+}

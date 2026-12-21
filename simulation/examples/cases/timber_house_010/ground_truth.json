@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "565642ffb26c469b7f0351f0528af9b02ae7f77d5a7bd3f759b35a54980f6682",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "target_visible_at_start": true,
+    "reference_edges_clear": true
+  },
+  "target": {
+    "path": "Bespoke furniture[1]/Solid oak dining table[18]",
+    "name": "Solid oak dining table",
+    "id": "525634692ca925ae4b80",
+    "center": {
+      "x": 6.099999904632568,
+      "y": -3.8000001907348633,
+      "z": 0.38824278116226196
+    },
+    "size": {
+      "x": 1.3500003814697266,
+      "y": 2.25,
+      "z": 0.7835143804550171
+    },
+    "colliderCount": 6,
+    "materials": [
+      "oakLight"
+    ],
+    "label": "餐桌"
+  },
+  "standoff_m": 1.0,
+  "standoff_tolerance_m": 0.35,
+  "grounding_tolerance_m": 0.35,
+  "distance_metric": "closest_target_collider_3d",
+  "height_range_m": [
+    0.22,
+    2.0
+  ],
+  "visibility_certificate": {
+    "node": 922,
+    "visible_pixels": 675,
+    "projected_pixels": 1251,
+    "target_path": "Bespoke furniture[1]/Solid oak dining table[18]",
+    "fraction": 0.5395683646202087
+  },
+  "reference_path": "reference_path.csv",
+  "asset_dependency_hash": "3210ff2b804a07d33751d67ad234a0b5",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "9c447f6d78b89f6cf49a3990b3c98722770a5421d177403fdfa45239ba73a453",
+  "layout_domain": "domains/timber_house.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": 6.800001,
+      "y": -1.6,
+      "z": 1.25
+    },
+    "yaw_deg": -107.65014868934982
+  },
+  "goal_pose_role": "One geometry-clear reference solution; valid navigation endpoints are defined by the target standoff region, not this unique pose."
+}

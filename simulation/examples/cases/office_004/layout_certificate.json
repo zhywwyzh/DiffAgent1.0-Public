@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "case_id": "office_004",
+  "scene": "office",
+  "kind": "indoor",
+  "start_inside": true,
+  "goal_inside": true,
+  "entire_reference_inside": true,
+  "boundary_margin_m": 0.3,
+  "domain_sha256": "944a3735fb616d442e96ff1d024100d871fe8ec90b6fa93bce08fc41f7a172ad",
+  "reference_input_sha256": "f982356f0a1e25b0ca09c40c4f7d9267c4e4144b7555a6f70b5ccf69129a5877",
+  "method": "Point-in-polygon and continuous segment-to-boundary clearance; scene Collider clearance certified separately."
+}

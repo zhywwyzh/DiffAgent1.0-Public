@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "neighborhood_033",
+  "scene": "neighborhood",
+  "category": "translate",
+  "start": {
+    "position": {
+      "x": 3.2,
+      "y": 2.4,
+      "z": 1.25
+    },
+    "yaw_deg": 0.0
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "向后移动0.8米"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "neighborhood_021",
+  "scene": "neighborhood",
+  "category": "navigation",
+  "start": {
+    "position": {
+      "x": -11.2,
+      "y": -5.6,
+      "z": 1.25
+    },
+    "yaw_deg": 167.21212
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "移动到正前方的邮箱前1米处"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability.",
+  "view_condition": "partial_occlusion"
+}

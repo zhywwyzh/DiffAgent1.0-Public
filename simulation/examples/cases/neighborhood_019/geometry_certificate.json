@@ -1,0 +1,24 @@
+{
+  "scene": "neighborhood",
+  "trajectory": "reference_path.csv",
+  "samples": 4,
+  "violations": 0,
+  "hitObjects": [],
+  "collision_free": true,
+  "endpoint": {
+    "x": 2.799999952316284,
+    "y": 5.599999904632568,
+    "z": 1.25
+  },
+  "target_closest_point": {
+    "x": 3.517423629760742,
+    "y": 4.822000503540039,
+    "z": 1.25
+  },
+  "target_distance_3d": 1.058290958404541,
+  "target_distance_xy": 1.058290958404541,
+  "grounding_min_distance": -1.0,
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "radius_m": 0.22,
+  "asset_dependency_hash": "55c53bc20d1967cb2cb12cf64fc5568f"
+}

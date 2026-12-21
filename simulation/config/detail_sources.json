@@ -1,0 +1,22 @@
+{
+  "throw_pillows_01.fbx": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/throw_pillows_01/throw_pillows_01_1k.fbx",
+    "size": 322092,
+    "sha256": "4344289961cb6eda613a316f1de7423b004cef796e079531a36d3d6be040a395"
+  },
+  "wild_rooibos_bush.fbx": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wild_rooibos_bush/wild_rooibos_bush_1k.fbx",
+    "size": 1037820,
+    "sha256": "11e96153fe66b290a3e2c25d54e697d1de986b69043a8bdb002779b1dacc9359"
+  },
+  "wild_rooibos_bush_alpha_1k.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/wild_rooibos_bush/wild_rooibos_bush_alpha_1k.png",
+    "size": 90888,
+    "sha256": "6a9fcd7a62aab1366b0ae50273c4a638591e932049a647ccadce6687ce657b72"
+  },
+  "wild_rooibos_bush_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wild_rooibos_bush/wild_rooibos_bush_diff_1k.jpg",
+    "size": 374003,
+    "sha256": "d963cdaf769bc39bb57295d518b37cd9456168cf5e3b82fd59f58c98d3faf596"
+  }
+}

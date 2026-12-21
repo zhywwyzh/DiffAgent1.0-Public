@@ -1,0 +1,17 @@
+{
+  "pbr": true,
+  "bakedLighting": true,
+  "detailMeshes": true,
+  "surfaceRefinement": true,
+  "range": 5.0,
+  "accumulate": 3,
+  "horizontalRays": 360,
+  "verticalRays": 32,
+  "scanRate": 10,
+  "rangeSigma": 0.0,
+  "dropout": 0.0,
+  "delayMs": 0.0,
+  "supersample": 2,
+  "exposureMs": 6,
+  "noise": 0.0025
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "accepted_answers": [
+    "灰色",
+    "灰",
+    "银灰色",
+    "银色"
+  ],
+  "answer_rule": "Normalized short reference answer, reviewed against start.jpg",
+  "target": {
+    "path": "Exterior_Props[6]/Car_gray[304]",
+    "name": "Car_gray",
+    "id": "cadcc9e58bbc43dcce7e",
+    "center": {
+      "x": -12.850000381469727,
+      "y": 7.219103813171387,
+      "z": 0.6994917392730713
+    },
+    "size": {
+      "x": 4.276117324829102,
+      "y": 2.0334839820861816,
+      "z": 1.3989834785461426
+    },
+    "colliderCount": 1,
+    "materials": [
+      "Car_Gray"
+    ]
+  },
+  "visibility_certificate": {
+    "node": 3851,
+    "visible_pixels": 7761,
+    "projected_pixels": 7761,
+    "target_path": "Exterior_Props[6]/Car_gray[304]",
+    "fraction": 1.0
+  },
+  "asset_dependency_hash": "55c53bc20d1967cb2cb12cf64fc5568f",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "662c4181183ec61fbc14c007d8f8f93998170b7b97d5b5e71750d0820ccd0621",
+  "layout_domain": "domains/neighborhood.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": -15.6,
+      "y": 2.0,
+      "z": 1.25
+    },
+    "yaw_deg": 62.21479
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "neighborhood_027",
+  "scene": "neighborhood",
+  "category": "qa",
+  "start": {
+    "position": {
+      "x": -4.4,
+      "y": -14.0,
+      "z": 1.25
+    },
+    "yaw_deg": 34.9601
+  },
+  "steps": [
+    {
+      "channel": "chat",
+      "instruction": "请只回答一个颜色词：正前方汽车的车身主要是什么颜色？"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "565642ffb26c469b7f0351f0528af9b02ae7f77d5a7bd3f759b35a54980f6682",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "reference_edges_clear": true
+  },
+  "expected_pose": {
+    "position": {
+      "x": 4.400001,
+      "y": -1.6,
+      "z": 1.25
+    },
+    "yaw_deg": 0.0
+  },
+  "position_tolerance_m": 0.3,
+  "yaw_tolerance_deg": 5.0,
+  "reference_path": "reference_path.csv",
+  "asset_dependency_hash": "3210ff2b804a07d33751d67ad234a0b5",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "73010f114c914acb7445186acd9f569154135a66eb9494368dd0ea6d6a55ec29",
+  "layout_domain": "domains/timber_house.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": 4.400001,
+      "y": -1.6,
+      "z": 1.25
+    },
+    "yaw_deg": 0.0
+  }
+}

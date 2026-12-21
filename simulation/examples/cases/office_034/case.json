@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "office_034",
+  "scene": "office",
+  "category": "translate",
+  "start": {
+    "position": {
+      "x": -7.2,
+      "y": 16.200001,
+      "z": 1.8
+    },
+    "yaw_deg": 0.0
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "向后移动0.8米"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

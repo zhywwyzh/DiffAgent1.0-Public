@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "neighborhood_025",
+  "scene": "neighborhood",
+  "category": "qa",
+  "start": {
+    "position": {
+      "x": 0.4,
+      "y": -6.8,
+      "z": 1.25
+    },
+    "yaw_deg": 41.47998
+  },
+  "steps": [
+    {
+      "channel": "chat",
+      "instruction": "请只回答一个颜色词：正前方垃圾桶主要是什么颜色？"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability."
+}

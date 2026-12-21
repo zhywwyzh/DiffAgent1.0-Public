@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "831333da203b3d2ba2cc7c0d732c885bd1eff7a6247a441fe9e8e3b51f0f5508",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "target_visible_at_start": true,
+    "reference_edges_clear": true
+  },
+  "target": {
+    "path": "Props[7]/Water_dispenser[399]",
+    "name": "Water_dispenser",
+    "id": "991100609ea3ce7bad80",
+    "center": {
+      "x": 3.142165422439575,
+      "y": 14.646080017089844,
+      "z": 1.849123477935791
+    },
+    "size": {
+      "x": 0.3562188148498535,
+      "y": 0.33972740173339844,
+      "z": 1.6932469606399536
+    },
+    "colliderCount": 1,
+    "materials": [
+      "Water_Dispenser",
+      "Water_Dispenser_Watertank"
+    ],
+    "label": "饮水机"
+  },
+  "standoff_m": 1.0,
+  "standoff_tolerance_m": 0.35,
+  "grounding_tolerance_m": 0.35,
+  "distance_metric": "closest_target_collider_3d",
+  "height_range_m": [
+    1.22,
+    2.0
+  ],
+  "visibility_certificate": {
+    "node": 2162,
+    "visible_pixels": 5762,
+    "projected_pixels": 5762,
+    "target_path": "Props[7]/Water_dispenser[399]",
+    "fraction": 1.0
+  },
+  "reference_path": "reference_path.csv",
+  "asset_dependency_hash": "44a5d00ae2f77a24b678a3a7763cbb3c",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "939d5ada0ab11a92dc42112f3c005356e2cdcabba3c85dd5ea57387684ffbea2",
+  "layout_domain": "domains/office.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": 2.0,
+      "y": 15.0,
+      "z": 1.8
+    },
+    "yaw_deg": -17.21651161755001
+  },
+  "goal_pose_role": "One geometry-clear reference solution; valid navigation endpoints are defined by the target standoff region, not this unique pose."
+}

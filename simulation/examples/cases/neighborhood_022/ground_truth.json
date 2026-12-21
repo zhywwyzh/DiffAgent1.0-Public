@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "source": "unity_scene_geometry_and_reviewed_semantics",
+  "scene_sha256": "9d5fa5116d2a8a21f531c65b9305147b0c382d373e00e6515b5c5fd63557ab55",
+  "clearance_radius_m": 0.22,
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "generation_checks": {
+    "start_clear": true,
+    "target_visible_at_start": true,
+    "reference_edges_clear": true
+  },
+  "target": {
+    "path": "Exterior_Props[6]/Trashbin[374]",
+    "name": "Trashbin",
+    "id": "94f39ceb8b41880d00b0",
+    "center": {
+      "x": 3.983971118927002,
+      "y": -3.631402015686035,
+      "z": 0.5183451175689697
+    },
+    "size": {
+      "x": 0.610600471496582,
+      "y": 0.7039310932159424,
+      "z": 1.0505268573760986
+    },
+    "colliderCount": 2,
+    "materials": [
+      "Trashbin"
+    ],
+    "label": "黑色垃圾桶"
+  },
+  "standoff_m": 1.0,
+  "standoff_tolerance_m": 0.35,
+  "grounding_tolerance_m": 0.35,
+  "distance_metric": "closest_target_collider_3d",
+  "height_range_m": [
+    0.22,
+    2.0
+  ],
+  "visibility_certificate": {
+    "node": 3318,
+    "visible_pixels": 2140,
+    "projected_pixels": 2263,
+    "target_path": "Exterior_Props[6]/Trashbin[374]",
+    "fraction": 0.9456473588943481
+  },
+  "reference_path": "reference_path.csv",
+  "asset_dependency_hash": "55c53bc20d1967cb2cb12cf64fc5568f",
+  "geometry_certificate": "geometry_certificate.json",
+  "reference_input_sha256": "73a75036be9912c8143a6b73563e26ad00f9fc93f8c41998d0b72de17ee77448",
+  "layout_domain": "domains/neighborhood.json",
+  "layout_certificate": "layout_certificate.json",
+  "goal_pose": {
+    "position": {
+      "x": 3.2,
+      "y": -2.4,
+      "z": 1.25
+    },
+    "yaw_deg": -57.51716325596757
+  },
+  "goal_pose_role": "One geometry-clear reference solution; valid navigation endpoints are defined by the target standoff region, not this unique pose."
+}

@@ -1,0 +1,182 @@
+{
+  "scene_sha256": "565642ffb26c469b7f0351f0528af9b02ae7f77d5a7bd3f759b35a54980f6682",
+  "probe_sha256": "5cbfc72200192b9d7bbbad95ee99f691aae15c8d0da531da4ee8ee92598836af",
+  "exporter_sha256": "7a569794993da111c96675c2fcfe823d1002d3bc417bd4c090dc7cbc3de58705",
+  "eligible_targets": [
+    {
+      "path": "Bespoke furniture[1]/Navy blue tailored sectional sofa[33]",
+      "name": "Navy blue tailored sectional sofa",
+      "id": "148434d671a2ccbae2aa",
+      "center": {
+        "x": -2.299999952316284,
+        "y": -6.073512077331543,
+        "z": 0.6763660907745361
+      },
+      "size": {
+        "x": 3.388000011444092,
+        "y": 1.9650249481201172,
+        "z": 1.1427321434020996
+      },
+      "colliderCount": 36,
+      "materials": [
+        "cream",
+        "linen",
+        "navy",
+        "rust",
+        "sage",
+        "walnut"
+      ]
+    },
+    {
+      "path": "Bespoke furniture[1]/Linen reading armchair[3]",
+      "name": "Linen reading armchair",
+      "id": "3569a9e4318558bdca46",
+      "center": {
+        "x": -6.914891242980957,
+        "y": -5.9326934814453125,
+        "z": 0.5431637167930603
+      },
+      "size": {
+        "x": 1.0669536590576172,
+        "y": 1.0880489349365234,
+        "z": 1.052182912826538
+      },
+      "colliderCount": 11,
+      "materials": [
+        "cream",
+        "oak"
+      ]
+    },
+    {
+      "path": "Bespoke furniture[1]/Solid oak dining table[18]",
+      "name": "Solid oak dining table",
+      "id": "525634692ca925ae4b80",
+      "center": {
+        "x": 6.099999904632568,
+        "y": -3.8000001907348633,
+        "z": 0.38824278116226196
+      },
+      "size": {
+        "x": 1.3500003814697266,
+        "y": 2.25,
+        "z": 0.7835143804550171
+      },
+      "colliderCount": 6,
+      "materials": [
+        "oakLight"
+      ]
+    },
+    {
+      "path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[4]",
+      "name": "Indoor plant in opaque ceramic pot",
+      "id": "364a14bf95a4bf9d5c5a",
+      "center": {
+        "x": -7.802562236785889,
+        "y": -6.999364852905273,
+        "z": 0.9049670696258545
+      },
+      "size": {
+        "x": 1.0742807388305664,
+        "y": 1.0903167724609375,
+        "z": 1.809934139251709
+      },
+      "colliderCount": 42,
+      "materials": [
+        "ceramic",
+        "leaf",
+        "leafLight",
+        "soil",
+        "walnut"
+      ]
+    },
+    {
+      "path": "Bespoke furniture[1]/Linen reading armchair[13]",
+      "name": "Linen reading armchair",
+      "id": "322fc0ffd1d17a019cc0",
+      "center": {
+        "x": -7.689256191253662,
+        "y": 0.8156250715255737,
+        "z": 0.5431637167930603
+      },
+      "size": {
+        "x": 1.007676124572754,
+        "y": 1.0356762409210205,
+        "z": 1.052182912826538
+      },
+      "colliderCount": 11,
+      "materials": [
+        "cream",
+        "oak"
+      ]
+    },
+    {
+      "path": "Bespoke furniture[1]/Indoor plant in opaque ceramic pot[31]",
+      "name": "Indoor plant in opaque ceramic pot",
+      "id": "23c194a2a6f0864f984c",
+      "center": {
+        "x": 3.1974382400512695,
+        "y": -0.6493649482727051,
+        "z": 0.9280440807342529
+      },
+      "size": {
+        "x": 1.0742807388305664,
+        "y": 1.0903167724609375,
+        "z": 1.8560881614685059
+      },
+      "colliderCount": 42,
+      "materials": [
+        "ceramic",
+        "leaf",
+        "leafLight",
+        "soil",
+        "walnut"
+      ]
+    },
+    {
+      "path": "Bespoke furniture[1]/Sculpted walnut coffee table[34]",
+      "name": "Sculpted walnut coffee table",
+      "id": "71ad13ec0dd947a08534",
+      "center": {
+        "x": -1.8499999046325684,
+        "y": -4.599999904632568,
+        "z": 0.257999986410141
+      },
+      "size": {
+        "x": 1.5,
+        "y": 0.7200002670288086,
+        "z": 0.515999972820282
+      },
+      "colliderCount": 6,
+      "materials": [
+        "ceramic",
+        "walnut"
+      ]
+    }
+  ],
+  "reference_clearance_radius_m": 0.30000001192092896,
+  "grid_step_m": 0.4000000059604645,
+  "semantic_review": "All 33 start frames reviewed against the furnished scene. Disambiguated armchairs by the stereo cabinet and blinds.",
+  "data_version": "diff-vln-examples-v3",
+  "visibility_criteria": {
+    "min_pixels": 40,
+    "min_fraction": 0.5,
+    "resolution": [
+      320,
+      240
+    ],
+    "transparent_occluders": "conservatively opaque"
+  },
+  "layout_domain_sha256": "476318b565e23dd283f930de2ebd663e832e097acc45d592715d5b9ea174f036",
+  "recertification_exporter_sha256": "7a569794993da111c96675c2fcfe823d1002d3bc417bd4c090dc7cbc3de58705",
+  "scene_source": "TimberHouseDetailed.unity, distributed as Assets/Scenes/TimberHouse.unity in the three-scene release.",
+  "visibility_shader_sha256": "f447ca57070c502e7fa50f304714742f689d72a33259b5d8f44b071e1084def9",
+  "qa_review": "Checked the blue sofa, green foliage and brown coffee table against the rendered views for 025, 026 and 027.",
+  "layout_review": "All 33 starts, goals and continuous reference segments checked against the indoor layout with a 0.30 m margin.",
+  "reviewed_nodes": {
+    "timber_house_005": 679,
+    "timber_house_020": 995,
+    "timber_house_025": 435,
+    "timber_house_027": 523
+  },
+  "visibility_review": "27 masks measured at the published start positions and headings using the Unity replacement shader."
+}

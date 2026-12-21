@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "office_008",
+  "scene": "office",
+  "category": "navigation",
+  "start": {
+    "position": {
+      "x": 2.4,
+      "y": 17.0,
+      "z": 1.8
+    },
+    "yaw_deg": -72.50051
+  },
+  "steps": [
+    {
+      "channel": "task",
+      "instruction": "移动到正前方的饮水机前1米处"
+    }
+  ],
+  "timeout_s": 60,
+  "description": "A fixed starting pose and one independently scored capability.",
+  "view_condition": "partial_occlusion"
+}
