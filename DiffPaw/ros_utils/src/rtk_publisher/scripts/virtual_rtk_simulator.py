@@ -258,10 +258,10 @@ def _run_ros_mode(args) -> int:
         message = """无法导入 ROS Python 依赖。
 已尝试自动补齐以下常见路径：
   - /opt/ros/noetic/lib/python3/dist-packages
-  - /home/hj/hj/VLA_Diff/ros_ws/ros_utils/devel/lib/python3/dist-packages
+  - /home/hj/hj/DiffExec/ros_ws/ros_utils/devel/lib/python3/dist-packages
 请确认已经安装 ROS Noetic，并优先执行：
   source /opt/ros/noetic/setup.bash
-  source /home/hj/hj/VLA_Diff/ros_ws/ros_utils/devel/setup.bash
+  source /home/hj/hj/DiffExec/ros_ws/ros_utils/devel/setup.bash
 如果你正在 venv 中运行，也可以直接继续用当前 python3，本脚本会自动补 sys.path。
 原始错误: {exc}""".format(exc=exc)
         raise RuntimeError(message) from exc

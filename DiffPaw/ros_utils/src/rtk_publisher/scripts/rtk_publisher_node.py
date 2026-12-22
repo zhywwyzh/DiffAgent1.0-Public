@@ -40,7 +40,7 @@ class RTKPublisherNode:
         self.save_to_file = bool(rospy.get_param("~save_to_file", True))
         self.save_path = rospy.get_param(
             "~save_path",
-            "/home/hj/hj/VLA_Diff/data/rtk/navigate.txt",
+            "/home/hj/hj/DiffExec/data/rtk/navigate.txt",
         )
         self.publish_rate = float(rospy.get_param("~publish_rate", 1.0))
         self.gps_topic = rospy.get_param("~gps_topic", _DEFAULT_GPS_TOPIC)

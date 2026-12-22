@@ -5,7 +5,7 @@
 | 目录 | 来源仓库 | 跟踪分支 |
 | --- | --- | --- |
 | `DiffPaw/` | `https://github.com/zhywwyzh/DiffPaw.git` | `main` |
-| `VLA_Diff/` | `https://github.com/zhywwyzh/VLA_Diff.git` | `open-diff-vln-open-planner` |
+| `DiffExec/` | `https://github.com/zhywwyzh/DiffExec.git` | `open-diff-exec-open-planner` |
 
 ## 常用同步命令（需要对应子仓库权限）
 
@@ -13,19 +13,19 @@
 
 ```bash
 git remote add diffpaw https://github.com/zhywwyzh/DiffPaw.git
-git remote add vla-diff https://github.com/zhywwyzh/VLA_Diff.git
+git remote add vla-diff https://github.com/zhywwyzh/DiffExec.git
 ```
 
 从子仓库拉取更新：
 
 ```bash
 git subtree pull --prefix=DiffPaw diffpaw main --squash
-git subtree pull --prefix=VLA_Diff vla-diff open-diff-vln-open-planner --squash
+git subtree pull --prefix=DiffExec vla-diff open-diff-exec-open-planner --squash
 ```
 
 如需将本仓库中对应目录的改动推回子仓库：
 
 ```bash
 git subtree push --prefix=DiffPaw diffpaw main
-git subtree push --prefix=VLA_Diff vla-diff open-diff-vln-open-planner
+git subtree push --prefix=DiffExec vla-diff open-diff-exec-open-planner
 ```

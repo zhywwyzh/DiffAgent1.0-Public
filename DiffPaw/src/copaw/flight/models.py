@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .vln_tools import build_vln_tool_payload, build_vln_tool_capability_guide
+from .exec_tools import build_exec_tool_payload, build_exec_tool_capability_guide
 
 FlightStepStatus = Literal["pending", "running", "done", "fail"]
 FlightSessionStatus = Literal[
@@ -386,8 +386,8 @@ def get_flight_task_display_name(task_id: int | None, language: str = "zh") -> s
 
 
 def build_ros_task_capability_guide() -> str:
-    """Return a short human-readable guide for Diff-VLN tool-use capabilities."""
-    return build_vln_tool_capability_guide()
+    """Return a short human-readable guide for Diff-Exec tool-use capabilities."""
+    return build_exec_tool_capability_guide()
 
 
 def utc_now_iso() -> str:
@@ -463,7 +463,7 @@ class FlightSession(BaseModel):
 
 
 class FlightTaskEnvelope(BaseModel):
-    """Internal CoPaw payload translated into a ROS VlnRequest tool-call message."""
+    """Internal CoPaw payload translated into a ROS ExecRequest tool-call message."""
 
     flight_session_id: str
     chat_id: str
@@ -492,11 +492,12 @@ class FlightTaskEnvelope(BaseModel):
 
     @property
     def request_id(self) -> str:
-        return f"copaw/{self.flight_session_id}/{self.step_id}"
+        # Use the same ID in the bridge's active requests and the trimmed v1 wire field.
+        return f"copaw/{self.flight_session_id}/{self.step_id}".rstrip(" \t\r\n\f\v")
 
     @property
-    def vln_request_prompt(self) -> str:
-        return build_vln_tool_payload(
+    def exec_request_prompt(self) -> str:
+        return build_exec_tool_payload(
             request_id=self.request_id,
             tool_name=self.tool_name,
             tool_input=self.tool_input,
@@ -505,7 +506,7 @@ class FlightTaskEnvelope(BaseModel):
 
     @property
     def prompt(self) -> str:
-        return self.vln_request_prompt
+        return self.exec_request_prompt
 
     @property
     def ros_task_ids(self) -> list[int]:

@@ -46,7 +46,7 @@ from .models import (
     utc_now_iso,
 )
 from .ros_bridge import FlightRosBridge
-from .vln_tools import VLN_ANSWER_TOOL_NAME, is_vln_dispatchable_tool
+from .exec_tools import EXEC_ANSWER_TOOL_NAME, is_exec_dispatchable_tool
 from ..vision import VisionEvent, VisionService, is_background_vision_step
 
 logger = logging.getLogger(__name__)
@@ -949,6 +949,15 @@ class FlightService:
         await self._push_chat_update(chat_id, f"Flight plan ready: {title}")
         return session
 
+    def _publish_exec_request(self, envelope: FlightTaskEnvelope) -> str | None:
+        """Return the dispatch failure detail, or None on a successful publish."""
+        try:
+            if self._ros_bridge.publish_task(envelope):
+                return None
+        except ValueError as exc:
+            return f"Diff-Exec 请求无效: {exc}"
+        return "ROS publish failed"
+
     async def cancel_session(self, chat_id: str) -> FlightSession:
         """Cancel the active session for a chat."""
         emergency_stop_envelope: FlightTaskEnvelope | None = None
@@ -986,11 +995,16 @@ class FlightService:
             )
 
         if emergency_stop_envelope is not None:
-            published = self._ros_bridge.publish_task(emergency_stop_envelope)
-            if not published:
-                logger.warning(
-                    "Failed to publish emergency stop for cancelled flight session=%s",
-                    session.id,
+            error = self._publish_exec_request(emergency_stop_envelope)
+            if error:
+                await self.ingest_status_event(
+                    FlightStatusEvent(
+                        flight_session_id=session.id,
+                        chat_id=chat_id,
+                        step_id=emergency_stop_envelope.step_id,
+                        status="fail",
+                        detail=f"急停请求发送失败: {error}",
+                    ),
                 )
 
         await self._vision_service.stop_jobs_for_session(
@@ -1035,7 +1049,7 @@ class FlightService:
         """Apply a drone-side status event to the matching flight session."""
         raw_payload = event.raw_payload if isinstance(event.raw_payload, dict) else {}
         task_type = str(raw_payload.get("task_type") or "").strip().lower()
-        # VLA_Diff publishes a per-prompt "origin" / "origin-update" process record that
+        # DiffExec publishes a per-prompt "origin" / "origin-update" process record that
         # carries the latest AgentPrompt.frame_id. These records are not action-finish
         # acknowledgements and must not advance CoPaw steps.
         if task_type in {"origin", "origin-update"}:
@@ -1063,6 +1077,13 @@ class FlightService:
                 return None
 
             chat_id, session = resolved
+            if session.status == "cancelled" and (event.step_id or "").startswith("cancel_"):
+                # The separate STOP acknowledgement never advances a cancelled plan.
+                if event.status == "fail":
+                    logger.error("Emergency stop failed for %s: %s", session.id, event.detail)
+                    session.last_error = event.detail
+                    await self._store_session_locked(chat_id, session)
+                return session
             if session.status in {"cancelled", "finished", "failed"}:
                 logger.info(
                     "Ignoring late flight status event for terminal session=%s status=%s event=%s",
@@ -1945,6 +1966,8 @@ class FlightService:
     ) -> tuple[str, FlightSession] | None:
         if event.chat_id:
             session = await self._get_session_locked(event.chat_id)
+            if event.flight_session_id and (session is None or session.id != event.flight_session_id):
+                return None
             if session is not None:
                 return event.chat_id, session
 
@@ -2826,7 +2849,7 @@ class FlightService:
                 f"Starting background vision step: {step.title}",
             )
             return await self._start_background_vision_step(chat_id, session_id, step)
-        if step.tool_name and step.tool_name.strip() == VLN_ANSWER_TOOL_NAME:
+        if step.tool_name and step.tool_name.strip() == EXEC_ANSWER_TOOL_NAME:
             answer_text = str((step.tool_input or {}).get("text") or step.string or "").strip()
             await self._push_chat_update(chat_id, answer_text or step.title)
             result = await self._complete_step(
@@ -2841,7 +2864,7 @@ class FlightService:
             if session is None:
                 raise ValueError(f"No flight session found for chat {chat_id}")
             return session
-        if step.tool_name and not is_vln_dispatchable_tool(step.tool_name):
+        if step.tool_name and not is_exec_dispatchable_tool(step.tool_name):
             await self._push_chat_update(chat_id, f"Executing tool step: {step.title}")
             return await self._execute_tool_step(chat_id, session_id, step)
         if self._is_local_hover_step(step):
@@ -2865,32 +2888,15 @@ class FlightService:
                 raise ValueError(f"No flight session found for chat {chat_id}")
             return session
 
-        if step.task_id == 3:
-            resolved_step = await self._resolve_outdoor_navigation_step(chat_id, session_id, step)
-            async with self._lock:
-                session = self._sessions_by_chat.get(chat_id)
-                if session and session.id == session_id:
-                    for i, s in enumerate(session.steps):
-                        if s.id == resolved_step.id:
-                            session.steps[i] = resolved_step
-                            break
-
-            step = resolved_step
-
-            self._remember_published_navigation_path(
-                chat_id=chat_id,
-                session_id=session_id,
-                step=step,
-            )
-
+        # Map previews may contain GPS waypoint arrays. They are not v1 actions.
         envelope = self._build_envelope(session_id, chat_id, step)
-        published = self._ros_bridge.publish_task(envelope)
-        if not published:
+        error = self._publish_exec_request(envelope)
+        if error:
             logger.warning(
-                "ROS publish failed for flight session=%s step=%s payload=%s",
+                "Flight dispatch failed for session=%s step=%s: %s",
                 session_id,
                 step.id,
-                envelope.model_dump(mode="json"),
+                error,
             )
             await self.ingest_status_event(
                 FlightStatusEvent(
@@ -2899,7 +2905,7 @@ class FlightService:
                     step_id=step.id,
                     task_id=step.task_id,
                     status="fail",
-                    detail="ROS publish failed",
+                    detail=error,
                 ),
             )
             session = await self.get_session(chat_id)

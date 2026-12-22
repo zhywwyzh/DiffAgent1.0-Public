@@ -21,6 +21,8 @@ include_directories(
 add_message_files(
   FILES
   AgentPrompt.msg
+  ExecRequest.msg
+  ExecResult.msg
   AuxCommand.msg
   Corrections.msg
   Gains.msg

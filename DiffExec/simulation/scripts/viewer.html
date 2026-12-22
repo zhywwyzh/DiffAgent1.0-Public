@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diff-Exec · 实时观测</title>
+<style>
+:root{color-scheme:dark;--ink:#ecf4fb;--dim:#9bafc1;--line:#293943;--mint:#65e5bf}
+*{box-sizing:border-box}body{margin:0;background:#0c1218;color:var(--ink);font:15px system-ui,sans-serif}
+main{width:min(1160px,94vw,max(800px,calc(200vh - 448px)));margin:2vh auto}header,.top,.foot,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:10px 0 24px}h1{font:700 24px system-ui;letter-spacing:-1px;margin:0}h1 b{color:var(--mint)}h1 small{font-size:14px;color:var(--dim);letter-spacing:.1em;border-left:1px solid var(--line);padding-left:16px;margin-left:12px}
+#signal{font-weight:600;color:#ffb571}body.online #signal{color:var(--mint)}
+#signal:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:currentColor}
+section{display:grid;grid-template-columns:1.8fr 1fr;gap:16px}
+article{background:#131f29;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.top,.foot{padding:16px 20px}.top{font-weight:600}.top span,.foot,footer{color:var(--dim);font-weight:400;font-size:13px}
+.photo{position:relative;background:#070d11;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden}
+#camera{display:block;width:100%;position:absolute}#notice{z-index:1;color:#ffcd99;font-size:16px;text-align:center}
+body:not(.online) #camera{opacity:.18}body.online #notice{display:none}
+button{color:var(--mint);background:transparent;border:1px solid #3e695f;border-radius:8px;padding:7px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:hover:enabled{background:#183734}
+#nr:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px 0;font-size:13px;color:var(--dim)}
+#mode{background:#0c1218;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px}
+#hold{margin-left:auto}
+#map{width:100%;height:100%;position:absolute;inset:0}.plot{position:relative;flex:1;min-height:236px;background:#0e1821}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.metrics div{background:#131f29;padding:14px 20px;color:var(--dim);font-size:13px}
+strong{display:block;font:500 clamp(18px,2vw,26px) monospace;color:var(--ink);margin-top:6px}
+footer{margin-top:16px;line-height:1.7;flex-wrap:wrap}
+@media(max-width:760px){section{grid-template-columns:1fr}.top,.foot{padding:12px}.plot{min-height:320px}h1 small{display:none}}
+</style>
+<main>
+<header><h1><b>◈</b> Diff-Exec <small>仿真实时观测</small></h1><div role="status" id="signal">等待连接</div></header>
+<section>
+<article><div class="top">机载相机 <span id="scene">等待场景</span></div>
+<div class="photo"><img id="camera" alt=""><div id="notice">正在等待 Unity 相机与里程计…</div></div>
+<div id="nr" hidden>
+<label for="mode">社区 DLSS-NR</label>
+<select id="mode">
+<option value="0">原图</option><option value="1" selected>1 次</option><option value="2">2 次</option>
+<option value="3">3 次</option><option value="4">4 次</option><option value="5">提亮柔化 + 1 次</option>
+</select>
+<button id="hold">冻结对比</button>
+</div>
+<div class="foot"><span id="rate">RGB · 640 × 480</span><button id="save" disabled>保存当前画面</button></div></article>
+<article><div class="top">实际轨迹 <span>ROS 世界坐标 · 米</span></div>
+<div class="plot"><canvas id="map" aria-label="XY 轨迹图，右侧为 X 正方向，上方为 Y 正方向"></canvas></div>
+<div class="foot"><span>○ 轨迹起点　<span style="color:var(--mint)">▲ 当前位置和朝向</span></span><span id="scale"></span></div>
+<div class="metrics"><div>X 坐标 (m)<strong id="x">—</strong></div><div>Y 坐标 (m)<strong id="y">—</strong></div><div>Z 高度 (m)<strong id="z">—</strong></div><div>航向 (°)<strong id="yaw">—</strong></div></div>
+</article>
+</section>
+<footer><span id="task">等待任务信息</span><span>只读预览 · 在 Diff-Exec 终端输入指令 · 轨迹从开启预览时开始记录</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), fields=['x','y','z','yaw'];
+let last=0, comparison=null, frozen=false;
+function updateCamera(){
+ const index=comparison.nr ? Number(el('mode').value) : 0;
+ el('camera').src='data:'+(comparison.mime||'image/jpeg')+';base64,'+(index ? comparison.nr[index-1] : comparison.rgb[1]);
+}
+el('mode').onchange=()=>{if(comparison)updateCamera()};
+el('hold').onclick=()=>{
+ frozen=!frozen;
+ el('hold').textContent=frozen?'恢复实时':'冻结对比';
+ el('signal').textContent=frozen?'已冻结 · 同帧对比':'正在刷新';
+ if(frozen)el('rate').textContent='已冻结 · 画面和位姿暂停更新';
+};
+function draw(points,pose){
+ const c=el('map'), w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
+ if(w<=70||h<=70)return; c.width=w*d;c.height=h*d;
+ const g=c.getContext('2d');g.scale(d,d);
+ const [x,y,,yaw]=pose;
+ const xx=points.map(p=>p[0]),yy=points.map(p=>p[1]);
+ const minX=Math.min(x,...xx),maxX=Math.max(x,...xx),minY=Math.min(y,...yy),maxY=Math.max(y,...yy);
+ const zoom=Math.min((w-70)/Math.max(2,maxX-minX),(h-70)/Math.max(2,maxY-minY));
+ const X=n=>w/2+(n-(maxX+minX)/2)*zoom,Y=n=>h/2-(n-(maxY+minY)/2)*zoom;
+ const step=[.25,.5,1,2,5,10,20,50].find(m=>m*zoom>24)||100;
+ el('scale').textContent=step+' m / 格';
+ g.strokeStyle='#203441';g.beginPath();
+ for(let a=(X(0)%(step*zoom));a<w;a+=step*zoom){g.moveTo(a,0);g.lineTo(a,h)}
+ for(let b=(Y(0)%(step*zoom));b<h;b+=step*zoom){g.moveTo(0,b);g.lineTo(w,b)}
+ g.stroke();g.fillStyle='#92aabe';g.font='12px monospace';g.fillText('↑ +Y',12,20);g.fillText('+X →',w-44,h-12);
+ g.beginPath();points.forEach(([a,b])=>g.lineTo(X(a),Y(b)));g.lineTo(X(x),Y(y));g.strokeStyle='#63e3bc';g.lineWidth=3;g.stroke();
+ if(points.length){g.beginPath();g.arc(X(points[0][0]),Y(points[0][1]),6,0,2*Math.PI);g.strokeStyle='white';g.stroke()}
+ g.translate(X(x),Y(y));g.rotate(-yaw*Math.PI/180);
+ g.beginPath();g.moveTo(0,0);g.arc(0,0,56,-.64,.64);g.fillStyle='#65e5bf26';g.fill();
+ g.beginPath();g.moveTo(13,0);g.lineTo(-9,-8);g.lineTo(-5,0);g.lineTo(-9,8);g.closePath();g.fillStyle='#65e5bf';g.fill();
+}
+function unavailable(reason){
+ comparison=null;el('nr').hidden=true;
+ document.body.classList.remove('online');el('signal').textContent='观测中断';el('notice').textContent=reason;
+ el('camera').removeAttribute('src');el('scene').textContent='—';
+ el('save').disabled=true;el('task').textContent='暂停显示，检查仿真终端';el('rate').textContent='暂无最新数据';
+ fields.forEach(id=>el(id).textContent='—');el('map').width=1;el('scale').textContent='';
+}
+function show(data){
+ document.body.classList.add('online');el('signal').textContent='实时接收';
+ comparison=data;el('nr').hidden=!data.nr;
+ last=data.rgb[0];updateCamera();
+ el('scene').textContent=data.scene||'—';
+ el('rate').textContent='640 × 480  ·  '+data.fps.toFixed(1)+' Hz  ·  图像更新于 '+Math.round(data.age.rgb*1000)+' ms 前';
+ el('task').textContent='任务反馈  '+({idle:'空闲',running:'执行中'}[data.task]||data.task||'—');
+ fields.forEach((id,i)=>el(id).textContent=data.pose[i].toFixed(i===3?1:2));
+ draw(data.trajectory,data.pose);el('save').disabled=false;
+}
+// Keep the original sampling interval on successful reads only.
+let nextFrame=0;
+async function refresh(now){
+ if(frozen){requestAnimationFrame(refresh);return}
+ if(now<nextFrame){requestAnimationFrame(refresh);return}
+ try{
+  const response=await fetch('/frame');
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  if(frozen){requestAnimationFrame(refresh);return}
+  if(data.live)show(data);else unavailable('等待新的画面与位姿');
+  nextFrame=performance.now()+150;
+  requestAnimationFrame(refresh);
+ }catch(e){
+  if(frozen){requestAnimationFrame(refresh);return}
+  unavailable('预览中断 · '+e.message+' · 请刷新页面重新连接')
+ }
+}
+el('save').onclick=()=>{let a=document.createElement('a');a.href=el('camera').src;a.download='Diff-Exec-'+last+(comparison?.nr?'-'+el('mode').selectedOptions[0].text:'')+(comparison.mime==='image/png'?'.png':'.jpg');a.click()};
+requestAnimationFrame(refresh);
+</script></html>

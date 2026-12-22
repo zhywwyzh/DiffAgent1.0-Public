@@ -11,7 +11,7 @@ roscore
 pip install serial 
 pip install pyserial
 source /opt/ros/noetic/setup.bash
-source /home/hj/hj/VLA_Diff/ros_ws/ros_utils/devel/setup.bash
+source /home/hj/hj/DiffExec/ros_ws/ros_utils/devel/setup.bash
 rosrun rtk_publisher rtk_publisher_node.py \
     _device:=auto \
     _baudrate:=115200 \
@@ -21,7 +21,7 @@ rosrun rtk_publisher rtk_publisher_node.py \
     _publish_raw_nmea:=true
 ## 终端3: 监听ROS话题
 source /opt/ros/noetic/setup.bash
-source /home/hj/hj/VLA_Diff/ros_ws/ros_utils/devel/setup.bash
+source /home/hj/hj/DiffExec/ros_ws/ros_utils/devel/setup.bash
 # 验证ROS Master连接
 rostopic list
 # 监听agent_prompt话题
@@ -32,7 +32,7 @@ rostopic echo /GPSPosition
 cd /home/hj/CoPaw
 # 启动CoPaw
 source /opt/ros/noetic/setup.bash
-source /home/hj/hj/VLA_Diff/ros_ws/ros_utils/devel/setup.bash
+source /home/hj/hj/DiffExec/ros_ws/ros_utils/devel/setup.bash
 bash start_app.sh
 
 ## 智能导航路径预先输入

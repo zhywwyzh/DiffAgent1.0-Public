@@ -5,7 +5,7 @@
   <arg name="baudrate" default="115200"/>
   <arg name="quality_threshold" default="1"/>
   <arg name="save_to_file" default="true"/>
-  <arg name="save_path" default="/home/hj/hj/VLA_Diff/data/rtk/navigate.txt"/>
+  <arg name="save_path" default="/home/hj/hj/DiffExec/data/rtk/navigate.txt"/>
   <arg name="publish_rate" default="1.0"/>
   <arg name="gps_topic" default="/rtk/gps_position"/>
   <arg name="raw_nmea_topic" default="/rtk/raw_nmea"/>

@@ -13,7 +13,7 @@
 - ROS 发布与日志接收：`src/copaw/flight/ros_bridge.py`
 - action 完成判定与自动推进：`src/copaw/flight/service.py`
 - Web UI 执行计划卡片：`console/src/pages/Chat/ExecutionPlanCard/index.tsx`
-- 无人机侧 `/agent_run/log` 发布：`../VLA_Diff/run_main/agent_runtime/recording_mixin.py`
+- 无人机侧 `/agent_run/log` 发布：`../DiffExec/run_main/agent_runtime/recording_mixin.py`
 
 ## 1. CoPaw 侧 action 有哪些字段
 
@@ -96,7 +96,7 @@ string prompt
 
 ## 3. 无人机侧 `/agent_run/log` 的消息有哪些字段
 
-无人机侧在 VLA_Diff 中向 `/agent_run/log` 发布 `std_msgs/String`，内容是 JSON 字符串。
+无人机侧在 DiffExec 中向 `/agent_run/log` 发布 `std_msgs/String`，内容是 JSON 字符串。
 
 外层 payload 形态如下：
 
@@ -124,11 +124,11 @@ string prompt
 
 其中：
 
-- `session_tag`：VLA_Diff 本地日志会话标记
+- `session_tag`：DiffExec 本地日志会话标记
 - `stream`：日志流类型，常见是 `process` 或 `action`
-- `log_path`：VLA_Diff 端日志文件路径
+- `log_path`：DiffExec 端日志文件路径
 - `record`：真正的动作记录
-- `seq`：VLA_Diff 端发布序号
+- `seq`：DiffExec 端发布序号
 
 CoPaw 当前识别的 `record` 主要字段是：
 

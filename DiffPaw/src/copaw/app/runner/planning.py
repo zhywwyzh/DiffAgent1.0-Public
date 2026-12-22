@@ -64,12 +64,12 @@ from ...flight.models import (
     parse_hover_duration_seconds,
     resolve_flight_task_id,
 )
-from ...flight.vln_tools import (
-    VLN_ANSWER_TOOL_NAME,
-    is_vln_dispatchable_tool,
-    is_vln_tool_name,
-    normalize_vln_control_name,
-    validate_vln_tool_call,
+from ...flight.exec_tools import (
+    EXEC_ANSWER_TOOL_NAME,
+    is_exec_dispatchable_tool,
+    is_exec_tool_name,
+    normalize_exec_control_name,
+    validate_exec_tool_call,
 )
 
 logger = logging.getLogger(__name__)
@@ -2080,18 +2080,18 @@ def _parse_tool_step_line(
         task_id = TOOL_FLIGHT_TASK_ID
     elif normalized_name in _VISION_TOOL_NAMES:
         task_id = VQA_FLIGHT_TASK_ID
-    elif is_vln_dispatchable_tool(normalized_name) or normalized_name == VLN_ANSWER_TOOL_NAME:
+    elif is_exec_dispatchable_tool(normalized_name) or normalized_name == EXEC_ANSWER_TOOL_NAME:
         task_id = DEFAULT_FLIGHT_TASK_ID
-        control = normalize_vln_control_name(normalized_name)
+        control = normalize_exec_control_name(normalized_name)
         if control is not None:
             normalized_name = control
             tool_input = {}
-        elif is_vln_tool_name(normalized_name):
+        elif is_exec_tool_name(normalized_name):
             try:
-                tool_input = validate_vln_tool_call(normalized_name, tool_input)
+                tool_input = validate_exec_tool_call(normalized_name, tool_input)
             except ValueError as exc:
                 logger.warning(
-                    "Invalid Diff-VLN tool_input for %s: %s",
+                    "Invalid Diff-Exec tool_input for %s: %s",
                     normalized_name,
                     exc,
                 )
@@ -2153,18 +2153,18 @@ def _normalize_tool_plan_step(step: PlanStep) -> PlanStep:
             normalized_task_id = TOOL_FLIGHT_TASK_ID
         elif tool_name in _VISION_TOOL_NAMES:
             normalized_task_id = VQA_FLIGHT_TASK_ID
-        elif is_vln_dispatchable_tool(tool_name) or tool_name == VLN_ANSWER_TOOL_NAME:
+        elif is_exec_dispatchable_tool(tool_name) or tool_name == EXEC_ANSWER_TOOL_NAME:
             normalized_task_id = DEFAULT_FLIGHT_TASK_ID
-            control = normalize_vln_control_name(tool_name)
+            control = normalize_exec_control_name(tool_name)
             if control is not None:
                 tool_name = control
                 tool_input = {}
-            elif is_vln_tool_name(tool_name):
+            elif is_exec_tool_name(tool_name):
                 try:
-                    tool_input = validate_vln_tool_call(tool_name, tool_input)
+                    tool_input = validate_exec_tool_call(tool_name, tool_input)
                 except ValueError as exc:
                     logger.warning(
-                        "Invalid Diff-VLN tool_input for %s: %s",
+                        "Invalid Diff-Exec tool_input for %s: %s",
                         tool_name,
                         exc,
                     )

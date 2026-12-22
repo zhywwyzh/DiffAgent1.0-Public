@@ -1,0 +1,37 @@
+name: diff-exec-simulation
+services:
+  algorithm:
+    image: diff-exec-simulation:${IMAGE_TARGET:-dev}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.simulation
+      target: ${IMAGE_TARGET:-dev}
+      network: host
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-}
+        http_proxy: ${BUILD_HTTP_PROXY:-}
+        https_proxy: ${BUILD_HTTPS_PROXY:-}
+        no_proxy: ${BUILD_NO_PROXY:-localhost,127.0.0.1,::1}
+    network_mode: host
+    init: true
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    environment:
+      ROS_MASTER_URI: http://127.0.0.1:${ROS_MASTER_PORT:-11311}
+      ROS_IP: 127.0.0.1
+      ROS_LOG_DIR: /logs/ros
+      SCENE: ${SCENE:-office}
+      MODEL_URL: ${MODEL_URL:-http://127.0.0.1:2231/v1}
+      TCP_PORT: ${TCP_PORT:-10000}
+      BUILD_JOBS: ${BUILD_JOBS:-2}
+    volumes:
+      - ..:/workspace
+      - simulation-build:/build
+      - simulation-logs:/logs
+      - ${MODEL_DIR:-../.simulation/models}:/models:ro
+    command: ["sleep", "infinity"]
+volumes:
+  simulation-build:
+  simulation-logs:

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 from .models import FlightStatusEvent, FlightTaskEnvelope, FlightTaskLogEntry
-from .vln_tools import DIFF_VLN_TOOL_SCHEMA, classify_vln_outcome
+from .exec_tools import DIFF_EXEC_EVENT_SCHEMA, DIFF_EXEC_TOOL_SCHEMA, classify_exec_outcome
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ def _int_env(name: str, default: int) -> int:
 
 
 def _default_rostopic_publish_log_path() -> Path:
-    """Default NDJSON path for outbound VlnRequest payloads (repo data/logs)."""
+    """Default NDJSON path for outbound ExecRequest payloads (repo data/logs)."""
     repo_root = Path(__file__).resolve().parents[3]
     return repo_root / "data" / "logs" / "rostopic_publish.jsonl"
 
@@ -58,7 +58,7 @@ def _serialize_ros_stamp(stamp) -> object | None:
 
 
 class FlightRosBridge:
-    """Publish Diff-VLN tool-use VlnRequests and normalize VLN status events."""
+    """Publish Diff-Exec tool-use ExecRequests and normalize Diff-Exec status events."""
 
     def __init__(
         self,
@@ -66,14 +66,18 @@ class FlightRosBridge:
     ) -> None:
         self.task_topic = os.environ.get(
             "COPAW_FLIGHT_TASK_TOPIC",
-            "/vln/input/request",
+            "/exec/input/request",
         )
-        self.vln_task_outcome_topic = os.environ.get(
-            "COPAW_VLN_TASK_OUTCOME_TOPIC",
+        self.exec_task_event_topic = os.environ.get(
+            "COPAW_EXEC_TASK_EVENT_TOPIC",
+            "/monitor/task_event",
+        )
+        self.exec_task_outcome_topic = os.environ.get(
+            "COPAW_EXEC_TASK_OUTCOME_TOPIC",
             "/monitor/task_outcome",
         )
-        self.vln_command_status_topic = os.environ.get(
-            "COPAW_VLN_COMMAND_STATUS_TOPIC",
+        self.exec_command_status_topic = os.environ.get(
+            "COPAW_EXEC_COMMAND_STATUS_TOPIC",
             "/monitor/command_status",
         )
         self.agent_log_topic = os.environ.get(
@@ -104,13 +108,14 @@ class FlightRosBridge:
         self._rospy = None
         self._task_msg_cls = None
         self._publisher = None
+        self._event_subscriber = None
         self._outcome_subscriber = None
         self._command_status_subscriber = None
         self._agent_log_subscriber = None
         self._enabled = False
         self._publish_seq = 0
         self._state_lock = threading.Lock()
-        self._active_envelope: FlightTaskEnvelope | None = None
+        self._active_requests: dict[str | None, FlightTaskEnvelope] = {}
         self._active_seen_running = False
         self._init_lock = threading.Lock()
         self._init_failed = False
@@ -127,7 +132,7 @@ class FlightRosBridge:
 
             try:
                 import rospy  # type: ignore
-                from quadrotor_msgs.msg import VlnRequest  # type: ignore
+                from quadrotor_msgs.msg import ExecRequest  # type: ignore
                 from std_msgs.msg import Int32, String  # type: ignore
             except ModuleNotFoundError as exc:
                 logger.warning(
@@ -144,7 +149,7 @@ class FlightRosBridge:
                 return
 
             self._rospy = rospy
-            self._task_msg_cls = VlnRequest
+            self._task_msg_cls = ExecRequest
 
             try:
                 if not rospy.core.is_initialized():
@@ -156,33 +161,42 @@ class FlightRosBridge:
 
                 self._publisher = rospy.Publisher(
                     self.task_topic,
-                    VlnRequest,
+                    ExecRequest,
                     queue_size=10,
                 )
-                self._outcome_subscriber = rospy.Subscriber(
-                    self.vln_task_outcome_topic,
-                    String,
-                    self._vln_task_outcome_callback,
-                    queue_size=50,
-                )
+                if self.exec_task_event_topic:
+                    self._event_subscriber = rospy.Subscriber(
+                        self.exec_task_event_topic,
+                        String,
+                        self._exec_task_event_callback,
+                        queue_size=50,
+                    )
+                else:
+                    self._outcome_subscriber = rospy.Subscriber(
+                        self.exec_task_outcome_topic,
+                        String,
+                        self._exec_task_outcome_callback,
+                        queue_size=50,
+                    )
+                    self._agent_log_subscriber = rospy.Subscriber(
+                        self.agent_log_topic,
+                        String,
+                        self._task_log_callback,
+                        queue_size=50,
+                    )
                 self._command_status_subscriber = rospy.Subscriber(
-                    self.vln_command_status_topic,
+                    self.exec_command_status_topic,
                     Int32,
-                    self._vln_command_status_callback,
-                    queue_size=50,
-                )
-                self._agent_log_subscriber = rospy.Subscriber(
-                    self.agent_log_topic,
-                    String,
-                    self._task_log_callback,
+                    self._exec_command_status_callback,
                     queue_size=50,
                 )
                 self._enabled = True
                 logger.info(
-                    "Flight ROS bridge started (Diff-VLN tool-use): task_topic=%s outcome_topic=%s status_topic=%s",
+                    "Flight ROS bridge started: task_topic=%s event_topic=%s outcome_topic=%s status_topic=%s",
                     self.task_topic,
-                    self.vln_task_outcome_topic,
-                    self.vln_command_status_topic,
+                    self.exec_task_event_topic,
+                    self.exec_task_outcome_topic,
+                    self.exec_command_status_topic,
                 )
             except Exception:
                 logger.exception("Failed to start flight ROS bridge")
@@ -231,6 +245,7 @@ class FlightRosBridge:
     def stop(self) -> None:
         """Unregister ROS pub/sub if they were created."""
         for attr in (
+            "_event_subscriber",
             "_outcome_subscriber",
             "_command_status_subscriber",
             "_agent_log_subscriber",
@@ -245,7 +260,7 @@ class FlightRosBridge:
                 setattr(self, attr, None)
 
         with self._state_lock:
-            self._active_envelope = None
+            self._active_requests.clear()
             self._active_seen_running = False
 
         self._enabled = False
@@ -257,12 +272,13 @@ class FlightRosBridge:
         """Return current bridge configuration."""
         return {
             "enabled": self._enabled,
-            "protocol": DIFF_VLN_TOOL_SCHEMA,
+            "protocol": DIFF_EXEC_TOOL_SCHEMA,
             "task_topic": self.task_topic,
-            "vln_task_outcome_topic": self.vln_task_outcome_topic,
-            "vln_command_status_topic": self.vln_command_status_topic,
+            "exec_task_event_topic": self.exec_task_event_topic,
+            "exec_task_outcome_topic": self.exec_task_outcome_topic,
+            "exec_command_status_topic": self.exec_command_status_topic,
             "agent_log_topic": self.agent_log_topic,
-            "task_message_type": "quadrotor_msgs/VlnRequest",
+            "task_message_type": "quadrotor_msgs/ExecRequest",
             "agent_log_message_type": "std_msgs/String",
             "agent_prompt_log_enabled": self._agent_prompt_log_enabled,
             "agent_prompt_log_file": str(self._agent_prompt_log_path),
@@ -273,7 +289,7 @@ class FlightRosBridge:
         envelope: FlightTaskEnvelope,
         msg,
     ) -> None:
-        """Persist a copy of the outbound VlnRequest before ROS publish."""
+        """Persist a copy of the outbound ExecRequest before ROS publish."""
         if not self._agent_prompt_log_enabled:
             return
 
@@ -281,7 +297,7 @@ class FlightRosBridge:
         record = {
             "log_version": 2,
             "event": "rostopic_publish",
-            "protocol": DIFF_VLN_TOOL_SCHEMA,
+            "protocol": DIFF_EXEC_TOOL_SCHEMA,
             "ts_beijing": _beijing_now_iso(),
             "topic": self.task_topic,
             "header": {
@@ -313,13 +329,14 @@ class FlightRosBridge:
                     file_obj.write("\n")
         except OSError:
             logger.warning(
-                "Failed to append VlnRequest publish log to %s",
+                "Failed to append ExecRequest publish log to %s",
                 log_path,
                 exc_info=True,
             )
 
     def publish_task(self, envelope: FlightTaskEnvelope) -> bool:
-        """Publish a task envelope as quadrotor_msgs/VlnRequest (tool-use JSON)."""
+        """Publish ExecRequest, raising ValueError for an invalid wire payload."""
+        payload_prompt = envelope.exec_request_prompt
         if (
             not self._enabled
             or self._publisher is None
@@ -331,25 +348,18 @@ class FlightRosBridge:
             )
             return False
 
-        try:
-            payload_prompt = envelope.vln_request_prompt
-            msg = self._task_msg_cls()
-            msg.header.seq = self._publish_seq
-            msg.header.stamp = self._rospy.Time.now()
-            msg.header.frame_id = self._build_frame_id(envelope)
-            msg.prompt = payload_prompt
-        except ValueError:
-            logger.exception(
-                "Skipping flight task publish because tool-use payload is invalid: tool=%s input=%r",
-                envelope.tool_name,
-                envelope.tool_input,
-            )
-            return False
+        msg = self._task_msg_cls()
+        msg.header.seq = self._publish_seq
+        msg.header.stamp = self._rospy.Time.now()
+        msg.header.frame_id = envelope.request_id
+        msg.prompt = payload_prompt
 
         self._append_rostopic_publish_log(envelope, msg)
 
+        # A legacy producer can only describe the most recently sent step.
+        key = envelope.request_id if self.exec_task_event_topic else None
         with self._state_lock:
-            self._active_envelope = envelope
+            self._active_requests[key] = envelope
             self._active_seen_running = False
 
         try:
@@ -358,16 +368,10 @@ class FlightRosBridge:
             return True
         except Exception:
             with self._state_lock:
-                if self._active_envelope is envelope:
-                    self._active_envelope = None
-                    self._active_seen_running = False
+                if self._active_requests.get(key) is envelope:
+                    del self._active_requests[key]
             logger.exception("Failed to publish flight task envelope")
             return False
-
-    @staticmethod
-    def _build_frame_id(envelope: FlightTaskEnvelope) -> str:
-        """Encode CoPaw correlation metadata into header.frame_id."""
-        return f"copaw/{envelope.flight_session_id}/{envelope.step_id}"
 
     @classmethod
     def _serialize_ros_value(cls, value, *, depth: int = 0):
@@ -439,80 +443,79 @@ class FlightRosBridge:
         except Exception:
             logger.exception("Flight status event callback handler failed")
 
-    def _vln_task_outcome_callback(self, msg) -> None:
-        text = str(getattr(msg, "data", "") or "").strip()
-        classified = classify_vln_outcome(text)
-        if classified is None:
+    def _exec_task_event_callback(self, msg) -> None:
+        try:
+            event = json.loads(msg.data)
+            if not isinstance(event, dict) or event.get("schema") != DIFF_EXEC_EVENT_SCHEMA:
+                raise ValueError(f"expected {DIFF_EXEC_EVENT_SCHEMA}")
+            request_id = event["request_id"]
+            status = event["status"]
+            outcome = event["outcome"]
+            if not isinstance(request_id, str) or status not in ("running", "done", "fail"):
+                raise ValueError("invalid request_id or status")
+            if not isinstance(outcome, str) or not outcome:
+                raise ValueError("missing task outcome")
+        except (KeyError, TypeError, ValueError) as exc:
+            logger.warning("Invalid Diff-Exec task event: %s", exc)
             return
 
-        envelope_to_emit: FlightTaskEnvelope | None = None
         with self._state_lock:
-            if self._active_envelope is None:
+            envelope = self._active_requests.get(request_id)
+            if envelope is None:
+                logger.debug("Unmatched Diff-Exec task event: %r", request_id)
                 return
-            if classified == "running":
+            if status != "running":
+                del self._active_requests[request_id]
+        self._emit_exec_status(envelope, status, outcome, "task_event", event)
+
+    def _exec_task_outcome_callback(self, msg) -> None:
+        text = str(msg.data).strip()
+        status = classify_exec_outcome(text)
+        if status is None:
+            return
+        with self._state_lock:
+            envelope = self._active_requests.get(None)
+            if envelope is None:
+                return
+            if status == "running":
                 if self._active_seen_running:
                     return
                 self._active_seen_running = True
-                envelope_to_emit = self._active_envelope
             else:
                 if not self._active_seen_running:
                     return
-                envelope_to_emit = self._active_envelope
-                self._active_envelope = None
-                self._active_seen_running = False
+                del self._active_requests[None]
+        self._emit_exec_status(envelope, status, text, "task_outcome", {"outcome": text})
 
+    def _emit_exec_status(
+        self,
+        envelope: FlightTaskEnvelope,
+        status: str,
+        text: str,
+        source: str,
+        payload: dict,
+    ) -> None:
         self._emit_status_event(
             FlightStatusEvent(
-                flight_session_id=envelope_to_emit.flight_session_id,
-                chat_id=envelope_to_emit.chat_id,
-                step_id=envelope_to_emit.step_id,
-                task_id=envelope_to_emit.task_id,
-                status=classified,
+                flight_session_id=envelope.flight_session_id,
+                chat_id=envelope.chat_id,
+                step_id=envelope.step_id,
+                task_id=envelope.task_id,
+                status=status,
                 detail=text,
                 raw_payload={
-                    "source": "diff_vln.monitor.task_outcome",
-                    "tool_name": envelope_to_emit.tool_name,
-                    "outcome": text,
+                    **payload,
+                    "source": f"diff_exec.monitor.{source}",
+                    "tool_name": envelope.tool_name,
                 },
             )
         )
 
-    def _vln_command_status_callback(self, msg) -> None:
-        try:
-            code = int(getattr(msg, "data", -1))
-        except (TypeError, ValueError):
-            return
-
-        envelope_to_emit: FlightTaskEnvelope | None = None
-        with self._state_lock:
-            if self._active_envelope is None:
-                return
-            if code == 0:  # kCommandStatusRunning
-                self._active_seen_running = True
-                return
-            if code in (1, 2) and self._active_seen_running:
-                envelope_to_emit = self._active_envelope
-                self._active_envelope = None
-                self._active_seen_running = False
-
-        if envelope_to_emit is None:
-            return
-
-        self._emit_status_event(
-            FlightStatusEvent(
-                flight_session_id=envelope_to_emit.flight_session_id,
-                chat_id=envelope_to_emit.chat_id,
-                step_id=envelope_to_emit.step_id,
-                task_id=envelope_to_emit.task_id,
-                status="done",
-                detail=f"Diff-VLN command_status={code}",
-                raw_payload={
-                    "source": "diff_vln.monitor.command_status",
-                    "tool_name": envelope_to_emit.tool_name,
-                    "command_status": code,
-                },
-            )
-        )
+    @staticmethod
+    def _exec_command_status_callback(msg) -> None:
+        # Neither the running code nor the two completion codes carry identity
+        # or a success bit. Only the selected outcome channel drives steps.
+        logger.debug("Diff-Exec command_status=%s", msg.data)
 
     def _task_log_callback(self, msg) -> None:
         raw = getattr(msg, "data", "")

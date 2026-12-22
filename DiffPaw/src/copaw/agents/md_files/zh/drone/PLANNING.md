@@ -37,21 +37,21 @@ AGENTS.md 已经定义了基础动作原语、跟踪 / 探索 / 返回 / 进入 
 
 ## 3. ROS 下发与可执行性约束
 
-重要：用户一旦确认，这些子任务会被 CoPaw 转换成 **Diff-VLN 原生 tool-use JSON**（`schema="diff_vln.tool_call/v1"`），经 ROS `quadrotor_msgs/VlnRequest` 发往 `/vln/input/request` 并按顺序调度执行。
-由你（CoPaw Agent）负责把多步复合任务拆分成有序的单步原子工具调用，每个飞行/导航步骤直接输出 `tool_name` + `tool_input`（且 `task_id=0`），`Diff-VLN` 端不再二次调用 LLM 进行拆分：
+重要：用户一旦确认，这些子任务会被 CoPaw 转换成 **Diff-Exec 原生 tool-use JSON**（`schema="diff_exec.tool_call/v1"`），经 ROS `quadrotor_msgs/ExecRequest` 发往 `/exec/input/request` 并按顺序调度执行。
+由你（CoPaw Agent）负责把多步复合任务拆分成有序的单步原子工具调用，每个飞行/导航步骤直接输出 `tool_name` + `tool_input`（且 `task_id=0`），`Diff-Exec` 端不再二次调用 LLM 进行拆分：
 - `basic_flight.translate`：`{"direction": "forward|backward|left|right|up|down|forward_left|forward_right|backward_left|backward_right", "distance_m": >0}`
 - `basic_flight.translate_clock`：`{"clock_hour": 1..12, "distance_m": >0}`
 - `basic_flight.rotate`：`{"direction": "left|right", "angle_deg": (0,180]}`
 - `basic_flight.rotate_clock`：`{"clock_hour": 1..12}`
 - `basic_flight.return`：`{"target": "origin|previous"}`
 - `basic_flight.return_to_object`：`{"object": "已记录的目标名称"}`
-- `navigation.vln`：`{"object": "目标名称", "bearing": "none|left|right|above|front", "distance_m": >0(仅当 bearing!=none 时可选)}`
+- `navigation.target`：`{"object": "目标名称", "bearing": "none|left|right|above|front", "distance_m": >0(仅当 bearing!=none 时可选)}`
 - 控制指令（仅用户明确要求起降/急停时使用）：`takeoff`、`landing`、`emergency-stop`（`tool_input={}`）
-- 视觉结果型工具步骤（`vision_analyze`、`finish_video_observation`）使用 `task_id=4`，非导航通用工具调用（`start_video_observation`、`get_weather`）使用 `task_id=5`，悬停步骤（`Hover for N seconds`）由 CoPaw 本地等待后自动完成，不下发给 Diff-VLN。
-因此你必须先自己完成任务分割，再输出可直接下发给 Diff-VLN 的单步 tool-use 序列。
+- 视觉结果型工具步骤（`vision_analyze`、`finish_video_observation`）使用 `task_id=4`，非导航通用工具调用（`start_video_observation`、`get_weather`）使用 `task_id=5`，悬停步骤（`Hover for N seconds`）由 CoPaw 本地等待后自动完成，不下发给 Diff-Exec。
+因此你必须先自己完成任务分割，再输出可直接下发给 Diff-Exec 的单步 tool-use 序列。
 不要把“分析需求”“理解任务”“确认执行路径”“检查可行性”这类元步骤写进计划。
 - 计划 JSON 中的 `task_id` 必须直接输出数字，不要输出字符串标签。
-- 飞行/导航原子动作使用上述 Diff-VLN `tool_name`（不要虚构 `tool_name="flight"`、`tool_name="vla"` 这类伪工具字段），并保留简短可读的 `string` / `title` 展示文案。
+- 飞行/导航原子动作使用上述 Diff-Exec `tool_name`（不要虚构 `tool_name="flight"`、`tool_name="vla"` 这类伪工具字段），并保留简短可读的 `string` / `title` 展示文案。
 - 规划时默认动作原语都能按其语义完美完成任务。不要因为担心执行误差、定位偏差、识别失手或动作可能失败，就私自追加“确认已到达 / 确认就在目标前 / 确认上一步成功了没”的观察、工具或补救步骤。
 - 换句话说：执行成功与否属于执行层问题，不是规划层额外补“确认性动作”的理由。
 - 如果请求同时包含”探索整个环境”和”找到某个具体目标”，而用户又没有要求单独总结环境或逐阶段汇报探索过程，应优先输出针对该目标的探索原语；不要把”探索整个环境”误解成必须先生成一串环境扫描步骤。

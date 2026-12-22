@@ -1,0 +1,92 @@
+# Unity and model weights are intentionally outside this build context.
+ARG DEV_BASE=dev-base
+ARG ROS_IMAGE=ros:noetic-ros-base-focal
+ARG ROS_CORE_IMAGE=ros:noetic-ros-core-focal
+FROM ${ROS_CORE_IMAGE} AS runtime-base
+ARG UBUNTU_MIRROR=
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 ROS_MASTER_URI=http://127.0.0.1:11311 ROS_IP=127.0.0.1
+COPY docker/packages.simulation-runtime.txt /tmp/runtime-packages.txt
+COPY docker/configure-ubuntu-mirror.py /tmp/configure-ubuntu-mirror.py
+RUN python3 /tmp/configure-ubuntu-mirror.py "$UBUNTU_MIRROR" && \
+    apt-get -o Acquire::Retries=3 -o Acquire::http::Pipeline-Depth=0 update && xargs -r apt-get -o Acquire::Retries=3 -o Acquire::http::Pipeline-Depth=0 install -y --no-install-recommends < /tmp/runtime-packages.txt \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/entrypoint-simulation.sh /usr/local/bin/diff-exec-entrypoint
+ENTRYPOINT ["/usr/local/bin/diff-exec-entrypoint"]
+CMD ["bash"]
+
+FROM ${ROS_IMAGE} AS dev-base
+ARG UBUNTU_MIRROR=
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 ROS_MASTER_URI=http://127.0.0.1:11311 ROS_IP=127.0.0.1
+COPY docker/packages.simulation-runtime.txt /tmp/runtime-packages.txt
+COPY docker/packages.simulation-dev.txt /tmp/dev-packages.txt
+COPY docker/configure-ubuntu-mirror.py /tmp/configure-ubuntu-mirror.py
+RUN python3 /tmp/configure-ubuntu-mirror.py "$UBUNTU_MIRROR" && \
+    apt-get -o Acquire::Retries=3 -o Acquire::http::Pipeline-Depth=0 update && cat /tmp/runtime-packages.txt /tmp/dev-packages.txt | \
+    xargs -r apt-get -o Acquire::Retries=3 -o Acquire::http::Pipeline-Depth=0 install -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /workspace
+
+FROM ${DEV_BASE} AS toolchain
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+WORKDIR /workspace
+FROM toolchain AS dev
+COPY simulation/scripts/environment.sh /workspace/simulation/scripts/
+COPY docker/entrypoint-simulation.sh /usr/local/bin/diff-exec-entrypoint
+ENTRYPOINT ["/usr/local/bin/diff-exec-entrypoint"]
+CMD ["bash"]
+
+# Launcher edits do not invalidate the expensive C++ compilation layer.
+FROM toolchain AS builder
+ARG BUILD_JOBS=2
+# The diff_exec package contains the C++ core and ROS nodes.
+COPY ros_ws/ros_utils/src/quadrotor_msgs /workspace/ros_ws/ros_utils/src/quadrotor_msgs
+COPY ros_ws/ros_utils/src/diff_exec /workspace/ros_ws/ros_utils/src/diff_exec
+COPY simulation/ros/diff_exec_unity_bridge/CMakeLists.txt simulation/ros/diff_exec_unity_bridge/package.xml /workspace/simulation/ros/diff_exec_unity_bridge/
+# This package has no C++ or generated messages. Register its install layout
+# during compilation; copy actual Python/launch files only in delivery stages.
+RUN mkdir -p /workspace/simulation/ros/diff_exec_unity_bridge/scripts /workspace/simulation/ros/diff_exec_unity_bridge/launch && \
+    for node in so3_flight_state sensor_health monotonic_clock; do \
+      printf '#!/usr/bin/env python3\n' > /workspace/simulation/ros/diff_exec_unity_bridge/scripts/$node.py; \
+    done
+COPY simulation/scripts/build.sh simulation/scripts/collect_runtime_libraries.py /workspace/simulation/scripts/
+COPY simulation/patches/ /workspace/simulation/patches/
+COPY .simulation/deps /workspace/.simulation/deps
+RUN source /opt/ros/noetic/setup.bash && BUILD_JOBS=${BUILD_JOBS} \
+    bash simulation/scripts/build.sh /tmp/diff-exec-build /opt/diff-exec
+RUN source /opt/diff-exec/setup.bash && \
+    mkdir -p /opt/diff-exec/lib/nodelet && \
+    cp /opt/ros/noetic/lib/nodelet/nodelet /opt/diff-exec/lib/nodelet/ && \
+    cp -a /opt/ros/noetic/share/nodelet /opt/diff-exec/share/ && \
+    cp /usr/share/doc/ros-noetic-nodelet/copyright /opt/diff-exec/share/nodelet/ && \
+    python3 simulation/scripts/collect_runtime_libraries.py /opt/diff-exec && \
+    dpkg-query -W > /opt/diff-exec/build-packages.txt
+
+FROM runtime-base AS runtime
+COPY --from=builder /opt/diff-exec /opt/diff-exec
+COPY --chmod=755 simulation/ros/diff_exec_unity_bridge/scripts/ /opt/diff-exec/lib/diff_exec_unity_bridge/
+COPY simulation/ros/diff_exec_unity_bridge/launch/ /opt/diff-exec/share/diff_exec_unity_bridge/launch/
+# Keep configs and entry points at the same path in both images; no sources/weights.
+COPY simulation/config /workspace/simulation/config
+COPY simulation/examples /workspace/simulation/examples
+COPY simulation/ros/diff_exec_unity_bridge/ /workspace/simulation/ros/diff_exec_unity_bridge/
+COPY simulation/scripts/run.sh simulation/scripts/sim2real.py simulation/scripts/environment.sh /workspace/simulation/scripts/
+COPY simulation/scripts/validate_components.sh simulation/scripts/validate_components.py /workspace/simulation/scripts/
+WORKDIR /workspace
+
+# Development delivery: compiler toolchain plus a ready-to-run install. Source
+# checkout is mounted at /workspace; a fresh /build volume needs no compilation.
+FROM dev AS developer
+COPY simulation/third_party/ /opt/diff-exec/third_party/
+COPY --from=builder /opt/diff-exec /opt/diff-exec
+COPY --chmod=755 simulation/ros/diff_exec_unity_bridge/scripts/ /opt/diff-exec/lib/diff_exec_unity_bridge/
+COPY simulation/ros/diff_exec_unity_bridge/launch/ /opt/diff-exec/share/diff_exec_unity_bridge/launch/
+COPY --from=builder /workspace/.simulation/deps /opt/diff-exec-deps
+COPY simulation/config /workspace/simulation/config
+COPY simulation/warehouse /workspace/simulation/warehouse
+COPY simulation/park /workspace/simulation/park
+COPY simulation/museum /workspace/simulation/museum
+COPY simulation/examples /workspace/simulation/examples
+COPY simulation/scripts /workspace/simulation/scripts
+WORKDIR /workspace

@@ -113,6 +113,6 @@ localStorage.setItem("copaw_debug_flight_logs", "0");
 ## 使用建议
 
 - 日常演示或普通用户场景保持关闭
-- 联调 CoPaw 与 VLA_Diff 的动作回传时打开
+- 联调 CoPaw 与 DiffExec 的动作回传时打开
 - 排查 action 与 agent log 的匹配问题时打开
 

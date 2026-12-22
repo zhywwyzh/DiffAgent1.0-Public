@@ -1,0 +1,142 @@
+# Native C++ config: no Python extends semantics. Camera matches DiffExecMeshBridge.
+variant: unity
+ros:
+  topics:
+    odom_topic: /drone_0_visual_slam/odom
+    rgb_topic: /simulation/rgb/compressed
+    depth_topic: /simulation/depth
+    cloud_topic_ori: /simulation/cloud
+    cloud_topic: /simulation/cloud_accumulated
+    grid_inflate_topic: /drone_0_diff_planner_node/grid_map/occupancy_inflate
+    vln_request_topic: /exec/input/request
+    vln_result_topic: /exec/output/result
+    cloud_odom_topic: ''
+  sync:
+    sync_mode: odom_interpolation
+    sync_slop: 0.1
+    odom_sync_slop: 0.05
+  camera:
+    depth_camera_info_topic: /camera1/depth/info
+    color_camera_info_topic: /camera1/color/info
+    depth_camera_height: 480
+    depth_camera_width: 640
+    depth_camera_fx: 442.025
+    depth_camera_fy: 442.025
+    depth_camera_cx: 320.0
+    depth_camera_cy: 240.0
+    depth_camera_fov: 57.0
+    color_camera_height: 480
+    color_camera_width: 640
+    color_camera_fx: 442.025
+    color_camera_fy: 442.025
+    color_camera_cx: 320.0
+    color_camera_cy: 240.0
+    color_camera_fov: 71.804637  # horizontal, derived from Unity vertical FOV 57 at 4:3
+  pointcloud:
+    mode: cloud
+    common:
+      pc_frame_id: world
+      pc_max_range: 5.0
+      pc_z_offset: 0.0
+      max_overdepth: 0.7
+      depth_uint8_max_range: 5.0
+      ray_grid: 3
+      ray_max_dist: 0.2
+      ray_min_hits: 2
+    cloud:
+      depth_source: cloud
+      cloud_accumulator_enabled: true
+      cloud_accumulator_frame_count: 3
+      cloud_accumulator_downsample_stride: 1
+      cloud_accumulator_publish_rate: 0.0
+      cloud_accumulator_queue_size: 5
+      use_camera_info: false
+      cloud_odom_cache_seconds: 5.0
+      cloud_odom_max_gap: 0.2
+policy:
+  vlm:
+    output_mode: 2d
+    grounding_mode: bbox_or_false
+  text_planner:
+    timeout: 30.0
+  base:
+    use_intrinsics: true
+    depth_scale_param: 57.0
+  mission:
+    prepare_content: []
+    task_id: []
+    nav_tools: bbox
+    inference_timeout: 5.0
+    task_generation_guard_enabled: true
+    emergency_hold_publish_enabled: false
+    min_action_wait: 0.2
+    post_align_use_published_waypoint: true
+    return_publish_mode: goal
+    return_start_timeout_s: 5.0
+    return_finish_timeout_s: 5.0
+    action_reach_threshold: 0.1
+    model_warmup_enabled: true
+    model_warmup_timeout: 6.0
+  flight_control:
+    state_timeout: 2.0
+    ready_hold: 0.5
+    takeoff_state_checks_enabled: true
+    takeoff_command_quiet: 0.6
+    takeoff_accept_timeout: 3.0
+    takeoff_complete_timeout: 25.0
+    land_hover_timeout: 8.0
+    land_accept_timeout: 3.0
+    land_complete_timeout: 60.0
+  motion:
+    is_stable: false
+    d_side: 0.7
+    d_forward: 0.0
+    bypass_dist: 2.0
+    start_yaw_deg: 0.0
+  safety:
+    search_success_distance_thresh: 0.3
+    safe_dis: 0.8
+    if_safe_mode: true
+    stable_height: 1.0
+    min_height_enabled: false
+    min_height: 0.8
+    max_height_enabled: false
+    max_height: 2.0
+    safe_dis_above: 0.8
+    body_bottom_offset: 0.15
+    back_percent: 0.3
+    allow_min_depth: 0.45
+    back_dis: 0.4
+    inflate_safe_dis: 0.2
+    backoff_primary_score_weight: 0.7
+    backoff_secondary_score_weight: 0.35
+  search:
+    sleep_for_turn: 0.5
+    max_yaw_search: 20
+    search_rot_yaw: 40
+    max_z_search: 1
+    search_pos_z: 0.6
+  top_estimation:
+    voxel_size: 0.04
+    cluster_radius: 0.18
+    depth_band: 0.4
+    support_radius: 0.14
+    upper_fraction: 0.2
+    bbox_expand_ratio: 0.1
+    bbox_expand_max_m: 0.2
+    min_points: 12
+    min_top_points: 3
+    confirmation_frames: 3
+    max_attempts: 5
+    timeout: 15.0
+    max_variation: 0.1
+    association_distance: 0.4
+  overdepth:
+    reacquire_interval: 1.0
+    overdepth_loop_distance: 5.0
+  planner:
+    planner_mode_topic: /uav_planner/trigger
+    planner_mode_repeat: 3
+    planner_mode_interval: 0.03
+    planner_ego_mode_value: 1
+    if_handle_yaw: true
