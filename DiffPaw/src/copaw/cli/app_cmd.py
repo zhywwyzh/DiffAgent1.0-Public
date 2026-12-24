@@ -34,7 +34,9 @@ def _normalize_setup_script(raw_path: str, repo_root: Path) -> Path:
     return path
 
 
-def _parse_setup_script_list(raw_value: str, repo_root: Path) -> list[Path]:
+def _parse_setup_script_list(
+    raw_value: str, repo_root: Path, *, required: bool = False
+) -> list[Path]:
     scripts: list[Path] = []
     seen: set[str] = set()
     for entry in raw_value.split(os.pathsep):
@@ -43,7 +45,11 @@ def _parse_setup_script_list(raw_value: str, repo_root: Path) -> list[Path]:
             continue
         path = _normalize_setup_script(candidate, repo_root)
         key = str(path)
-        if key in seen or not path.is_file():
+        if key in seen:
+            continue
+        if not path.is_file():
+            if required:
+                raise FileNotFoundError(f"{_SETUP_SCRIPTS_ENV}: setup script not found: {path}")
             continue
         seen.add(key)
         scripts.append(path)
@@ -57,15 +63,16 @@ def _resolve_setup_scripts(
     system_ros_setup: Path | None = None,
 ) -> list[Path]:
     repo_root = repo_root or _repo_root()
-    environ = environ or os.environ
+    if environ is None:
+        environ = os.environ
     override = environ.get(_SETUP_SCRIPTS_ENV, "").strip()
     if override:
-        return _parse_setup_script_list(override, repo_root)
+        return _parse_setup_script_list(override, repo_root, required=True)
 
     system_ros_setup = system_ros_setup or Path("/opt/ros/noetic/setup.bash")
     candidates = [
         system_ros_setup,
-        repo_root / "ros_utils" / "devel" / "setup.bash",
+        repo_root.parent / "DiffExec" / "ros_ws" / "ros_utils" / "devel" / "setup.bash",
     ]
     resolved: list[Path] = []
     seen: set[str] = set()

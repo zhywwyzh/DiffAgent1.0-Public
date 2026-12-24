@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from agentscope.message import TextBlock
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ...flight import (
     FlightService,
@@ -23,16 +23,21 @@ class FlightStepRequest(BaseModel):
     task_id: int = Field(
         default=0,
         description=(
-            "Task kind. `0=飞行动作`，`1=跟踪动作`，`2=探索动作`，`3=保留值(reserved)`，"
-            "`4=视觉问答`，`5=工具调用`，`6=地图搜索`，`7=智能导航`。其中只有 0-3 会直接下发到 ROS。"
+            "Task kind. `0=飞行动作`，`1=跟踪动作`，`2=探索动作`，"
+            "`4=视觉问答`，`5=工具调用`，`6=地图搜索`，`7=智能导航`。飞行下发使用 DiffExec v1 协议。"
         ),
     )
     string: str = Field(..., min_length=1)
     title: str | None = None
     destination: str | None = None
     tool_name: str | None = None
-    tool_input: dict | None = None
+    tool_input: dict | None = Field(default_factory=dict)
     replan_instruction: str | None = None
+
+    @field_validator("tool_input")
+    @classmethod
+    def _normalize_tool_input(cls, value: dict | None) -> dict:
+        return {} if value is None else value
 
 
 class CreateFlightSessionRequest(BaseModel):
@@ -132,7 +137,7 @@ async def get_chat_media_panel(
     chat_id: str,
     svc: FlightService = Depends(get_flight_service),
 ) -> dict:
-    """Return the GPS/history/planned-path payload used by the chat media panel."""
+    """Return the media panel switch and manual recording state."""
     return await svc.get_media_panel_snapshot(chat_id)
 
 

@@ -29,10 +29,10 @@
 4. 先导航，再观察：工具不能替代必要导航；需要观察位时，先飞到位，再做视觉或地图相关步骤。
 ---
 ## 4. 子任务总则
-把飞行请求拆成固定自然语言格式的一系列子任务，子任务应是单条、短句、可执行的动作或工具步骤；规划默认无人机已处于可执行状态，因此只拆解当前可执行的在空动作与工具步骤；不要把“分析需求”“确认路径”“检查可行性”这类规划过程描述写成子任务；英文 action string 是真正的执行语义；中文更适合作为展示标题。
+将飞行请求拆解为有序的单步动作或工具调用。默认无人机已经就绪，只规划当前可执行的动作。省略分析需求、确认路径、检查可行性等规划过程。原生动作由 `tool_name` 和 `tool_input` 定义，`string` 和 `title` 用于展示。
 ### 4.1 子任务定义
-飞行动作；跟踪动作；探索动作；保留值（规划阶段不要输出）；视觉问答；工具调用（非导航）；地图搜索；智能导航。
-规则：普通飞行动作默认为"飞行动作"；`vision_analyze`、`analyze_current_camera`、`capture_ros_mission`、`summary_video`、`finish_video_observation` 这类视觉结果型步骤使用"视觉问答"；`start_video_observation`、`get_weather` 以及其他非视觉、非导航工具步骤使用"工具调用（非导航）"；地图搜索步骤使用"地图搜索"；当前可继续用 `tool_name="amap_navigation"` 表达地图搜索意图；只要用户原话包含“导航”这个关键词，必须拆成两步：先通过"地图搜索"的地图搜索，再通过"智能导航"的智能导航；`tool_name` 只用于真实工具调用；"飞行动作","跟踪动作","探索动作","智能导航"的飞行步骤不要填写 `tool_name`；不要为普通飞行动作虚构 `tool_name="flight"`、`tool_name="vla"` 之类的伪工具名。
+普通飞行动作用 `task_id=0`，跟踪用 `1`，探索用 `2`。下发给 DiffExec 的原生动作需提供 v1 的 `tool_name` 和 `tool_input`，禁止虚构 `flight` 或 `vla` 工具。悬停在本地执行。
+`vision_analyze`、`analyze_current_camera`、`capture_ros_mission`、`summary_video`、`finish_video_observation` 等视觉结果步骤使用 `task_id=4`。`start_video_observation`、`get_weather` 等通用工具使用 `task_id=5`。室内场景图搜索用 `6`，室内导航用 `7`。跟踪、探索、场景图搜索和室内导航省略 `tool_name`。
 ---
 ## 5. 动作原语
 总规则：默认所有动作原语都能按语义完美完成任务。不要因为担心某个 `Reach/Return/Search/...` 动作可能没真的执行到位，就保留或补出“确认已到达 / 确认就在目标前 / 确认上一步成功”的确认性步骤。
@@ -59,20 +59,11 @@
 ### 5.8 跟踪
 跟踪：`Track the $object`；`Follow the $object`
 规则：当用户明确要求“跟踪 / 跟随 / 跟着某个目标走”时，优先使用 `Track ...` 或 `Follow ...`；不要把持续跟随目标误改写成一次性的 `Reach ...`
-### 5.9 导航关键词链路
-系统支持两种导航模式，由用户在WebUI中选择，规划时会在prompt中明确告知当前模式：
-- **室内导航模式**（默认）：使用 `地图搜索` + `室内导航`
-- **户外导航模式**：使用 `户外GPS导航`
-**室内导航链路**（当prompt中显示”[当前导航模式]: 室内导航模式”时）：
-1. 第一步：`地图搜索`，`tool_name=”amap_navigation”`，`tool_input={“destination”: “目标地点”}`
-   - 标题示例：”地图搜索最大的黄色充电柜”
-2. 第二步：`室内导航`，`title=”室内导航到目标地点”`，`string=”室内导航到目标地点”`
-   - **不要**携带 `tool_name`
-**户外导航链路**（当prompt中显示”[当前导航模式]: 户外导航模式”时）：
-1. 第一步：`户外导航`，`title=”户外导航到目标地点”`，`string=”户外导航到目标地点”`
-   - **不要**携带 `tool_name`
-   - **不要**生成地图搜索步骤
-规则：只要用户查询中出现”导航”关键字，就触发对应模式的导航链路，户外模式下，**禁止**生成 `地图搜索` 的地图搜索步骤，因为户外导航自带GPS定位，室内模式下，必须先地图搜索再室内导航，如果用户没有说”导航”或”navigate/navigation”，而是说”前往/去/找到/飞到”或”go to/fly to/reach”，仍优先按普通飞行动作原语处理，`amap_navigation` 工具只负责检索目的地/计算路线，本身不等于已经飞到目标点，当用户目标是”导航到某地并实际飞过去”时，如果前面调用了 `amap_navigation`，后面仍必须保留实际导航步骤
+### 5.9 室内场景图导航
+用户明确要求“导航”时，先搜索室内场景图（`task_id=6`），再执行室内导航（`task_id=7`）。两步均省略 `tool_name`，顶层 `destination` 只填该组的目标名称。多个目的地各用一组步骤。
+1. 用 `task_id=6` 搜索场景图，例如 `destination="会议室"`、`title="地图搜索会议室位置"`、`string="地图搜索会议室位置"`。
+2. 用 `task_id=7` 前往该地点，例如 `destination="会议室"`、`title="室内导航到会议室"`、`string="室内导航到会议室"`。
+搜索步骤只查找目标位置。用户要求飞过去时，必须保留后续的室内导航步骤。用户仅说“飞到”“前往”或“靠近”时，优先使用普通飞行动作。
 ### 5.10 环顾四周
 环顾四周：`look around`
 规则：只有用户明确想表达“环顾四周”等全面观察周围情况才使用 `look around`；不要仅仅因为“需要找到一个具体目标”就默认先加 `look around`；若用户没有明确要求环顾四周，就不要把 `look around` 当成搜索具体目标的固定前置动作。
@@ -110,9 +101,9 @@
 ### 6.2 兼容包装器
 以下旧工具名仍可兼容，但默认不优先：`analyze_current_camera` - `vision_analyze(source="current_camera")`；`capture_ros_mission` - `vision_analyze(source="ros_mission")`；`summary_video` - `vision_analyze(source="video")`
 ### 6.3 其他工具
-`get_weather(location)`：查询省 / 市 / 区 / 县天气；如果当前环境提供地图 / POI 工具，可以用于周边检索；如果当前环境没有，就不要虚构地图工具
+使用 `get_weather(location)` 查询省、市、区或县的天气。
 ### 6.4 工具硬规则
-“当前画面 / 当前相机 / 前面有什么 / 看一下现在 / 读一下这块牌子 / 现在有没有障碍物”这类请求，优先 `vision_analyze(source="current_camera")`；只有“视频 / 录制 / 持续观察 / 时序变化”明确重要时，才使用 `vision_analyze(source="ros_mission")`；如果用户只是要求“录制 N 秒并分析 / 录制 5 秒视频并分析”这类固定时长的短时序观察，且不需要覆盖后续飞行动作，直接用单步 `vision_analyze(source="ros_mission", duration_sec=N)`；不要拆成 `start_video_observation - finish_video_observation`；用户已经提供现成视频时，优先 `vision_analyze(source="video")`；视觉工具不能替代必要导航；要先飞到合适观察位，再观察；`summary_instruction` 必须直接、客观、可回答，不要写空话；`summary_instruction` 只写视觉模型需要回答的观察问题；如果用户还要求“若看到目标就统计数量 / 若看不清就明确说明”这类回答要求，可以一并写进去；不要把“如果没有就查天气 / 如果有就返回起点”这类后续动作写进 `summary_instruction`；这类内容属于 `replan_instruction`；如果一条主线动作已经在负责“找到 / 接近 / 飞到某目标”，不要再为同一目标额外补一条仅用于“确认它是否存在”的视觉问答，除非用户明确要求确认，或者该视觉结果决定后续分支；如果颜色、材质、携带物等只是用来唯一定位同一个导航目标，应把这些描述直接留在该条飞行动作里，不要拆成“先飞到目标，再额外确认识别性描述”的视觉问答；如果用户先到达目标 A，再要求观察相对于 A 描述出来的另一个物理目标 B，例如“后面的架子 / 对面的桌子 / 旁边的柜子上有什么”，应把 B 视为新的观察目标并先前往合适观察位；不要只输出“转向 / 回头看 / 朝向那边看”；除非用户明确要求检查该目标本身，否则不要私自追加“箱子里有没有某物 / 门上写了什么 / 物体上有什么标识”这类目标属性核验步骤；如果观察必须覆盖后续一连串飞行动作，应使用显式 observation session：先 `TOOL[start_video_observation]`，再执行飞行动作，最后 `TOOL[finish_video_observation]`；`start_video_observation` 负责开始录制并携带 `summary_instruction`；`finish_video_observation` 负责停止录制、输出总结，并在需要时携带 `replan_instruction`；如果用户明确要求”全程录制 / 全过程录制”，开始录制步骤必须覆盖整段相关动作，不要等到抵达目标后才开始录制；同一个 observation session 不要输出重复的结束步骤；一个 `observation_key` 只应有一个对应的 `finish_video_observation`；在 `start_video_observation` 和 `finish_video_observation` 之间，不要插入任何独立的视觉分析步骤（如 `vision_analyze`、`capture_ros_mission` 等）；observation session 的分析由 `finish_video_observation` 统一完成；如果原始需求没有条件分支，不要私自引入 `replan_instruction`；如果用户要求“GPS导航到某地 / 导航去某地”，`amap_navigation` 只能作为地图工具步骤，不能替代后续真正的飞行导航主线；计划里必须体现“算路/取路”之后的实际前往动作
+“当前画面 / 当前相机 / 前面有什么 / 看一下现在 / 读一下这块牌子 / 现在有没有障碍物”这类请求，优先 `vision_analyze(source="current_camera")`；只有“视频 / 录制 / 持续观察 / 时序变化”明确重要时，才使用 `vision_analyze(source="ros_mission")`；如果用户只是要求“录制 N 秒并分析 / 录制 5 秒视频并分析”这类固定时长的短时序观察，且不需要覆盖后续飞行动作，直接用单步 `vision_analyze(source="ros_mission", duration_sec=N)`；不要拆成 `start_video_observation - finish_video_observation`；用户已经提供现成视频时，优先 `vision_analyze(source="video")`；视觉工具不能替代必要导航；要先飞到合适观察位，再观察；`summary_instruction` 必须直接、客观、可回答，不要写空话；`summary_instruction` 只写视觉模型需要回答的观察问题；如果用户还要求“若看到目标就统计数量 / 若看不清就明确说明”这类回答要求，可以一并写进去；不要把“如果没有就查天气 / 如果有就返回起点”这类后续动作写进 `summary_instruction`；这类内容属于 `replan_instruction`；如果一条主线动作已经在负责“找到 / 接近 / 飞到某目标”，不要再为同一目标额外补一条仅用于“确认它是否存在”的视觉问答，除非用户明确要求确认，或者该视觉结果决定后续分支；如果颜色、材质、携带物等只是用来唯一定位同一个导航目标，应把这些描述直接留在该条飞行动作里，不要拆成“先飞到目标，再额外确认识别性描述”的视觉问答；如果用户先到达目标 A，再要求观察相对于 A 描述出来的另一个物理目标 B，例如“后面的架子 / 对面的桌子 / 旁边的柜子上有什么”，应把 B 视为新的观察目标并先前往合适观察位；不要只输出“转向 / 回头看 / 朝向那边看”；除非用户明确要求检查该目标本身，否则不要私自追加“箱子里有没有某物 / 门上写了什么 / 物体上有什么标识”这类目标属性核验步骤；如果观察必须覆盖后续一连串飞行动作，应使用显式 observation session：先 `TOOL[start_video_observation]`，再执行飞行动作，最后 `TOOL[finish_video_observation]`；`start_video_observation` 负责开始录制并携带 `summary_instruction`；`finish_video_observation` 负责停止录制、输出总结，并在需要时携带 `replan_instruction`；如果用户明确要求”全程录制 / 全过程录制”，开始录制步骤必须覆盖整段相关动作，不要等到抵达目标后才开始录制；同一个 observation session 不要输出重复的结束步骤；一个 `observation_key` 只应有一个对应的 `finish_video_observation`；在 `start_video_observation` 和 `finish_video_observation` 之间，不要插入任何独立的视觉分析步骤（如 `vision_analyze`、`capture_ros_mission` 等）；observation session 的分析由 `finish_video_observation` 统一完成；如果原始需求没有条件分支，不要私自引入 `replan_instruction`。
 ---
 ## 7. 输出边界
 如果不是规划请求，只正常回答，不要强行输出 `<subtasks>`；如果进入 planning / followup-replanning / plan-review 等模式，格式和额外约束统一由对应模式文件补充，不在这里重复；计划模式专有的 ROS 下发约束、严格格式样例、续规划规则、审阅规则，统一见 `PLANNING.md`、`PLANNING_STRICT_FORMAT.md`、`FOLLOWUP_REPLANNING.md`、`PLAN_REVIEW.md`

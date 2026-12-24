@@ -40,9 +40,9 @@ if __name__ == '__main__':
     parser.add_argument('--vln', type=Path)
     args = parser.parse_args()
     p = parameters()
-    if args.exec_cfg:
+    if args.vln:
         import yaml
         base = yaml.safe_load((CONFIG / 'exec.yaml').read_text())
-        args.exec_cfg.write_text(yaml.safe_dump(configure(base, p), sort_keys=False))
+        args.vln.write_text(yaml.safe_dump(configure(base, p), sort_keys=False))
     else:
         print(f"range:={p['range']}")

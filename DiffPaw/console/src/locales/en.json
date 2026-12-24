@@ -517,7 +517,6 @@
     "stepTypeTracking": "Tracking Action",
     "stepTypeExploration": "Exploration Action",
     "stepTypeNavigation": "Smart Navigation",
-    "stepTypeLegacyNavigation": "GPS Navigation",
     "toolStepVisionMission": "Analyze mission result via vision",
     "toolStepVisionVideo": "Summarize video via vision",
     "toolStepVisionCamera": "Analyze current camera view",
@@ -618,9 +617,7 @@
     "battery": "Battery Level",
     "batteryTooltip": "Battery Level: {{percentage}}% ({{voltage}}V)",
     "batteryLoading": "Loading battery level...",
-    "batteryLow": "Low Battery",
-    "indoor": "Indoor",
-    "outdoor": "Outdoor"
+    "batteryLow": "Low Battery"
   },
   "sidebar": {
     "newVersion": "New version available: v{{version}}, click to upgrade",
@@ -633,18 +630,8 @@
   "mediaPanel": {
     "floatCard": "Floating Panel",
     "dragHint": "Drag",
-    "gps": "GPS",
     "video": "Video",
-    "gpsPlaceholder": "GPS Map",
     "videoPlaceholder": "Live Video",
-    "gpsConnected": "RTK Connected",
-    "gpsWaiting": "Waiting for GPS",
-    "coordinateSystem": "Coordinate System",
-    "historyPath": "History Path",
-    "plannedPath": "Planned Path",
-    "heading": "Heading",
-    "coordinates": "Coordinates",
-    "quality": "Quality",
     "videoOffline": "Live video stream is not connected yet"
   },
   "task0Panel": {

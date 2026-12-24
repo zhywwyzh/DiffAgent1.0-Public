@@ -88,16 +88,9 @@ Request.md
 # environment
 .venv
 
-# ros_utils
 devel/
-ros_utils/build/
 src/CMakeLists.txt
 download_modelscope_datasets.py
-
-# ros包
-/ros_utils/src/ply_publisher/
-/ros_utils/src/ply_saver/
-/ros_utils/src/vision_opencv/
 
 # data
 /data/flight_logs/
@@ -105,7 +98,6 @@ download_modelscope_datasets.py
 /data/planning
 /data/rag
 /data/test_log/
-/data/rtk/navigate.txt
 console/data/flight_logs/flight_topics.txt
 /data/asr/
 

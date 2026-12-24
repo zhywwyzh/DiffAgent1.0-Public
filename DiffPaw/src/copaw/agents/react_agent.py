@@ -28,7 +28,6 @@ from .skills_manager import (
     list_available_skills,
 )
 from .tools import (
-    amap_navigation,
     analyze_current_camera,
     analyze_current_camera_stream,
     browser_use,
@@ -50,7 +49,6 @@ from .tools import (
     create_long_term_memory_search_tool,
     create_rag_answer_tool,
 )
-from .tools.amap_navigation import build_nav_input_from_text
 from .utils import process_file_and_media_blocks_in_message
 from ..agents.memory import MemoryManager
 from ..config import load_config
@@ -281,10 +279,6 @@ class CoPawAgent(ReActAgent):
         )
         toolkit.register_tool_function(
             get_weather,
-            namesake_strategy=namesake_strategy,
-        )
-        toolkit.register_tool_function(
-            amap_navigation,
             namesake_strategy=namesake_strategy,
         )
         # NOTE:
@@ -775,40 +769,6 @@ class CoPawAgent(ReActAgent):
         if any(marker in q for marker in execution_markers):
             return False
         return any(marker in q for marker in camera_markers)  
-
-    async def _reply_with_navigation_tool(
-        self,
-        msg: Msg | list[Msg] | None,
-        query: str | None,
-    ) -> Msg:
-        tool_input = query or ""
-        if isinstance(tool_input, str) and tool_input.strip():
-            try:
-                tool_input = build_nav_input_from_text(tool_input)
-            except Exception as exc:  # pylint: disable=broad-except
-                logger.debug(
-                    "Navigation NL parse failed, fallback to raw query: %s",
-                    exc,
-                )
-        if msg is not None:
-            await self.memory.add(msg)
-        try:
-            tool_res = await amap_navigation(tool_input)
-            reply_msg = Msg(
-                name=self.name,
-                role="assistant",
-                content=tool_res.content,
-            )
-        except Exception as exc:  # pylint: disable=broad-except
-            logger.exception("Forced navigation tool call failed: %s", exc)
-            reply_msg = Msg(
-                name=self.name,
-                role="assistant",
-                content=[{"type": "text", "text": f"导航工具调用失败：{exc}"}],
-            )
-        await self.memory.add(reply_msg)
-        await self.print(reply_msg, True)
-        return reply_msg
 
     async def _reply_with_current_camera_tool(
         self,

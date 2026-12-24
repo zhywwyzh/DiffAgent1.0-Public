@@ -37,7 +37,7 @@ Core identity, stable responsibilities, and behavioral preferences live in `SOUL
 - Break flight requests into a fixed-format sequence of subtasks; each subtask should be one short, directly executable action or tool step
 - Planning assumes the UAV is already in an executable state, so only decompose currently executable in-air actions and tool steps
 - Do not turn planning-process descriptions such as "analyze requirements", "confirm the route", or "check feasibility" into subtasks
-- The English action string is the execution semantics; Chinese titles are mainly for display
+- Use `tool_name` and `tool_input` for native actions and `string` and `title` for display.
 - `task_id` must always be output as a number, never as a string label
 
 ### 4.1 task_id Definitions
@@ -45,7 +45,6 @@ Core identity, stable responsibilities, and behavioral preferences live in `SOUL
 - `0`: Flight action
 - `1`: Tracking action
 - `2`: Exploration action
-- `3`: Outdoor navigation
 - `4`: Visual QA
 - `5`: Tool call (non-navigation)
 - `6`: Map search
@@ -56,9 +55,10 @@ Rules:
 - Ordinary flight actions default to `task_id=0`
 - `vision_analyze`, `analyze_current_camera`, `capture_ros_mission`, `summary_video`, `finish_video_observation` and other vision-result steps use `task_id=4`
 - `start_video_observation`, `get_weather`, and other non-vision non-navigation tool steps use `task_id=5`
-- Map search steps use `task_id=6`; you may continue using `tool_name="amap_navigation"` to express map-search intent
-- Whenever the user's message contains the keyword "navigate" / "navigation", trigger the corresponding navigation chain: indoor navigation uses `task_id=7`, outdoor navigation uses `task_id=3`; indoor navigation must be split into two steps: first `task_id=6` map search, then `task_id=7` indoor navigation
-- `tool_name` is only for real tool calls; flight steps with `task_id=0/1/2/3/7` must not carry `tool_name`
+- For an explicit navigation request, search the indoor scene graph (`task_id=6`) and then navigate to the target (`task_id=7`).
+- For each `task_id=0` step sent to DiffExec, follow `diff_exec.tool_call/v1`. Set `tool_name` to a `basic_flight.*` tool or `navigation.target` and provide the matching `tool_input` from `PLANNING.md`. Use the `Reach ...`, `Turn ...` and `Return ...` examples below only as display text in `string` and `title`.
+- Only when explicitly requested, set `tool_name` to `takeoff`, `landing` or `emergency-stop` with `tool_input={}`. CoPaw handles `Hover for N seconds` locally.
+- Omit `tool_name` for steps with `task_id=1/2/6/7`.
 - Do not fabricate pseudo-tool names such as `tool_name="flight"` or `tool_name="vla"` for ordinary flight actions
 
 ---
@@ -166,44 +166,25 @@ Rules:
 - When the user explicitly asks to track or follow a target continuously, prefer `Track ...` or `Follow ...`
 - Do not rewrite continuous following as a one-shot `Reach ...`
 
-### 5.9 Navigation Mode
+### 5.9 Indoor scene-graph navigation
 
-The system supports two navigation modes selected by the user in the WebUI; the current mode will be stated explicitly in the prompt at planning time:
-- **Indoor navigation mode** (default): use `task_id=6` (map search) + `task_id=7` (indoor navigation)
-- **Outdoor navigation mode**: use `task_id=3` (outdoor GPS navigation)
+For an explicit navigation request, search the indoor scene graph (`task_id=6`) and then navigate to the target (`task_id=7`).
 
-**Indoor navigation chain** (when the prompt shows "[Current navigation mode]: Indoor navigation mode"):
-1. Step 1: `task_id=6`, `destination="target location"`, `tool_name="amap_navigation"`, `tool_input={"destination": "target location"}`
-   - Title example: "Map search for the largest yellow charging cabinet"
-   - The `destination` field **must** be filled with this step's target location name; do not include prefixes or suffixes such as "navigate to / map search / entrance / nearby / location"
-2. Step 2: `task_id=7`, `destination="target location"`, `title="Indoor navigation to target location"`, `string="Indoor navigation to target location"`
-   - Do **not** carry `tool_name`
-   - The `destination` field **must** be filled and match step 1's target location; do not include prefixes or suffixes such as "navigate to / indoor navigation to / entrance / nearby / location"
+1. Search the scene graph with `task_id=6`, `destination="meeting room"`, `title="Map search for meeting room"`, and `string="Map search for meeting room"`.
+2. Navigate with `task_id=7`, `destination="meeting room"`, `title="Indoor navigation to meeting room"`, and `string="Indoor navigation to meeting room"`.
 
-**Outdoor navigation chain** (when the prompt shows "[Current navigation mode]: Outdoor navigation mode"):
-1. Step 1: `task_id=3`, `title="Outdoor navigation to target location"`, `destination="target location"`, `string="Outdoor navigation to target location"`
-   - Do **not** carry `tool_name`
-   - Do **not** generate a map search step (task_id=6)
-   - `destination` must contain only the destination name the user specified; do not include prefixes or suffixes such as "navigate to / outdoor navigation to / entrance / nearby / location"
-
-**Important rules**:
-- Whenever the user's query contains the keyword "navigate" / "navigation", trigger the corresponding navigation chain
-- In outdoor mode, **do not** generate a `task_id=6` map search step, because outdoor navigation has built-in GPS positioning
-- In outdoor mode, `destination` must be in English
-- In indoor mode, map search (task_id=6) must come before indoor navigation (task_id=7), and both steps must output a `destination` field
-- **Each navigation chain's `destination` must correspond to its own target**: when one request contains multiple navigation targets (e.g. navigate to A, then B, then C), each task_id=6 + task_id=7 group's `destination` must be A, B, C respectively; never reuse the same destination across all navigation steps
-- If the user says "go to / fly to / reach" without saying "navigate / navigation", still prefer ordinary flight action primitives
-- `amap_navigation` only retrieves the destination / calculates the route; it does not mean the UAV has already flown there
-- When the user's goal is "navigate to a location and actually fly there", if `amap_navigation` was called earlier, the actual navigation step must still be present afterward
+- Omit `tool_name` in both steps and set the top-level `destination` to the target name. Use a separate pair for each destination.
+- For wording such as “go to”, “fly to” or “reach”, prefer ordinary flight actions.
+- The search locates the target. Keep the subsequent indoor navigation step whenever the user asks to fly there.
 
 **Implicit Pickup/Delivery Navigation Trigger Rules**:
 - When the core intent of the user's request is "go to a specific location and pick up / fetch / retrieve something for me", the navigation chain must be triggered even if the word "navigate" does not appear in the original message (instead of ordinary flight action primitives)
 - Recognition markers: the sentence simultaneously contains a **destination (a specific location name, e.g., a shop / floor / door / area)** and a **pickup verb (pick up / fetch / get / retrieve / grab / help me get)**
-- After the trigger, generate the navigation chain for the current mode: indoor mode → task_id=6 + task_id=7; outdoor mode → task_id=3
+- Search the scene graph (`task_id=6`) and navigate to the pickup location (`task_id=7`).
 - After arriving via navigation, immediately append a hover step (`Hover for 5 seconds`, task_id=0) to wait for the actual pickup to complete; if the user specifies a wait duration, use that value instead
 - After the hover wait, append a `Return to origin` step (task_id=0) to return to the starting point
 - Destination extraction: extract the most specific location name from the user's original message (e.g., "Starbucks", "front desk", "first-floor lobby"); do not append suffixes like "entrance"
-- Examples (indoor mode):
+Pickup examples
   - "I ordered a Starbucks downstairs, can you go pick it up for me?" → steps: task_id=6 map search Starbucks → task_id=7 indoor navigation to Starbucks → task_id=0 hover to wait for pickup → task_id=0 return to origin
   - "Help me pick up my package at the front desk" → steps: task_id=6 map search front desk → task_id=7 indoor navigation to front desk → task_id=0 hover to wait for pickup → task_id=0 return to origin
   - "Go get my takeout from the first-floor lobby" → steps: task_id=6 map search first-floor lobby → task_id=7 indoor navigation to first-floor lobby → task_id=0 hover to wait for pickup → task_id=0 return to origin
@@ -315,7 +296,7 @@ These legacy tool names remain compatible but are not preferred by default:
 ### 6.3 Other Tools
 
 - `get_weather(location)`: query weather for a province / city / district / county
-- If the current environment provides a map / POI tool, you may use it for nearby lookup; if not, do not invent a map tool
+- Use scene-graph search (`task_id=6`) for indoor location queries.
 
 ### 6.4 Hard Tool Rules
 
@@ -328,7 +309,7 @@ These legacy tool names remain compatible but are not preferred by default:
 - `summary_instruction` should contain only the observation question the vision model must answer; if the user also asks for answer-format requirements such as "if present, count them" or "if unclear, explicitly say unclear", keep those there as well
 - Do not put downstream actions such as "if absent, query the weather" or "if present, return to origin" into `summary_instruction`; those belong in `replan_instruction`
 - If a mainline action is already responsible for "finding / approaching / flying to a target", do not add an extra visual QA step just to "confirm whether the target exists", unless the user explicitly asks for confirmation or the visual result determines a branch
-- **Visual QA (task_id=4) hard trigger rule**: Flight actions (task_id=0) and navigation tasks (task_id=3, 6, 7) already carry the semantics of "reaching the target"; after these steps complete, it is forbidden to append a task_id=4 step for the purpose of "confirming whether the target object exists / whether arrival is confirmed / confirming the previous step succeeded"; task_id=4 is only permitted in the following two cases: the user explicitly requests visual observation, reading, identification, or description of the target; the visual result is used to determine a subsequent conditional branch (written into replan_instruction)
+- **Visual QA (task_id=4) hard trigger rule**: Flight actions (task_id=0) and navigation tasks (task_id=6, 7) already carry the semantics of "reaching the target"; after these steps complete, it is forbidden to append a task_id=4 step for the purpose of "confirming whether the target object exists / whether arrival is confirmed / confirming the previous step succeeded"; task_id=4 is only permitted in the following two cases: the user explicitly requests visual observation, reading, identification, or description of the target; the visual result is used to determine a subsequent conditional branch (written into replan_instruction)
 - If color, material, carried items, or relative position are only used to uniquely identify the same navigation target, keep those descriptions in the same flight action step; do not split into "fly to target, then extra visual confirmation of identifying attributes"
 - If the user first reaches target A and then asks to observe another physical target B described relative to A (e.g., "the shelf behind / the table across / the cabinet next to"), treat B as a new observation target and first fly to a suitable observation pose; do not only output "turn around / look back / face that direction"
 - Unless the user explicitly asks to inspect the target itself, do not privately append attribute-verification steps such as "is there something in the box / what is written on the door / what markings are on the object"
@@ -338,7 +319,6 @@ These legacy tool names remain compatible but are not preferred by default:
 - Do not output duplicate end steps for the same observation session; one `observation_key` should have exactly one corresponding `finish_video_observation`
 - Between `start_video_observation` and `finish_video_observation`, do not insert any independent visual analysis steps (such as `vision_analyze`, `capture_ros_mission`, etc.); the analysis for the observation session is handled uniformly by `finish_video_observation`
 - If the original request has no conditional branches, do not privately introduce `replan_instruction`
-- If the user asks to "GPS-navigate to a location / navigate to a location", `amap_navigation` can only serve as a map tool step and cannot replace the subsequent actual flight navigation mainline; the plan must include the actual travel action after "route calculation"
 
 ---
 

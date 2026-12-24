@@ -108,7 +108,7 @@ def normalize_exec_control_name(name: str | None) -> str | None:
 
 
 def is_exec_tool_name(name: str | None) -> bool:
-    """Return whether ``name`` is one of the 8 native Diff-Exec function tools."""
+    """Return whether ``name`` is a native Diff-Exec function tool."""
     return str(name or "").strip() in EXEC_ALL_TOOL_NAMES
 
 
@@ -328,7 +328,7 @@ def build_exec_tool_payload(
     else:
         raw = fallback_prompt.strip()
         if raw.startswith("["):
-            raise ValueError(f"{DIFF_EXEC_TOOL_SCHEMA} 不支持地图/GPS 航点 JSON 数组")
+            raise ValueError(f"{DIFF_EXEC_TOOL_SCHEMA} 不支持 JSON 数组")
         if not raw.startswith("{"):
             raise ValueError(f"缺少 {DIFF_EXEC_TOOL_SCHEMA} 工具调用，不能下发自由文本")
         call = json.loads(raw)

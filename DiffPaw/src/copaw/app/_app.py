@@ -117,22 +117,6 @@ async def lifespan(
     await flight_service.start(chat_manager)
     runner.set_flight_service(flight_service)
 
-    # --- RTK subscriber init (ROS topic subscription for real-time location) ---
-    try:
-        from ..rtk import initialize_rtk_subscriber_async
-        rtk_initialized = await asyncio.wait_for(
-            initialize_rtk_subscriber_async(),
-            timeout=2.0
-        )
-        if rtk_initialized:
-            logger.info("RTK订阅器初始化成功，可接收实时位置数据")
-        else:
-            logger.warning("RTK订阅器初始化失败，将使用配置的fallback位置")
-    except asyncio.TimeoutError:
-        logger.warning("RTK订阅器初始化超时（2秒），将禁用RTK功能")
-    except Exception as e:
-        logger.error("RTK初始化异常: %s", e)
-
     # --- config file watcher (channels + heartbeat hot-reload on change) ---
     config_watcher = ConfigWatcher(
         channel_manager=channel_manager,

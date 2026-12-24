@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Input } from "antd";
+import { Button, Input, message } from "antd";
 import { CloseOutlined, DeleteOutlined, SendOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import api from "../../../api";
@@ -9,6 +9,9 @@ const { TextArea } = Input;
 
 const HISTORY_LIMIT = 12;
 const STORAGE_KEY_PREFIX = "copaw_task0_command_history_v1";
+const TOOL_SCHEMA = "diff_exec.tool_call/v1";
+const CONTROLS = ["takeoff", "landing", "emergency-stop"];
+const COMMAND_FORMAT = `${TOOL_SCHEMA} JSON / ${CONTROLS.join(" / ")}`;
 
 type Props = {
   chatId: string | null;
@@ -65,6 +68,14 @@ function buildSessionTitle(command: string) {
   return trimmed.length <= 40 ? trimmed : `${trimmed.slice(0, 40).trim()}...`;
 }
 
+function isExecEnvelope(command: string) {
+  try {
+    return JSON.parse(command)?.schema === TOOL_SCHEMA;
+  } catch {
+    return false;
+  }
+}
+
 function deleteHistoryItem(history: string[], command: string) {
   return history.filter((item) => item !== command);
 }
@@ -90,6 +101,12 @@ export default function Task0CommandPanel({ chatId, onClose }: Props) {
       return;
     }
 
+    const control = CONTROLS.find((name) => name === nextCommand);
+    if (!control && !isExecEnvelope(nextCommand)) {
+      message.error(COMMAND_FORMAT);
+      return;
+    }
+
     const nextHistory = upsertHistory(history, nextCommand);
     setHistory(nextHistory);
     persistHistory(chatId, nextHistory);
@@ -103,20 +120,31 @@ export default function Task0CommandPanel({ chatId, onClose }: Props) {
         steps: [
           {
             task_id: 0,
+            // Keep v1 envelopes intact for the backend's tool and argument checks.
             string: nextCommand,
             title: nextCommand,
+            tool_name: control,
+            tool_input: {},
           },
         ],
         auto_advance: true,
       });
-      await api.approveChatFlightSession(chatId);
+      const session = await api.approveChatFlightSession(chatId);
+      if (session.status === "failed" || session.status === "cancelled") {
+        message.error(
+          session.last_error ||
+            session.steps.find((step) => step.status === "fail")?.detail ||
+            session.status,
+        );
+        return;
+      }
       window.dispatchEvent(
         new CustomEvent("copaw:flight-execution-updated", {
-          detail: { executing: true },
+          detail: { executing: session.status === "executing" },
         }),
       );
     } catch (error) {
-      console.error("Failed to dispatch task 0 command:", error);
+      message.error(error instanceof Error ? error.message : String(error));
     } finally {
       setSending(false);
     }
@@ -137,9 +165,7 @@ export default function Task0CommandPanel({ chatId, onClose }: Props) {
     <div className={styles.panel}>
       <div className={styles.header}>
         <div className={styles.headerMeta}>
-          <div className={styles.title}>
-            {t("task0Panel.title")}
-          </div>
+          <div className={styles.title}>{t("task0Panel.title")}</div>
           <div className={styles.subtitle}>
             {t("task0Panel.subtitle")}
           </div>
@@ -159,7 +185,7 @@ export default function Task0CommandPanel({ chatId, onClose }: Props) {
           value={command}
           onChange={(event) => setCommand(event.target.value)}
           autoSize={{ minRows: 2, maxRows: 5 }}
-          placeholder={t("task0Panel.placeholder")}
+          placeholder={COMMAND_FORMAT}
           className={styles.input}
         />
         <Button

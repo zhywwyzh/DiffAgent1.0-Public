@@ -27,6 +27,20 @@ BIN = Path(os.environ.get("VLN_ALPHA_TEST_BIN_DIR", EXEC / "ros_ws/ros_utils/dev
 
 
 class TaskEventContract(unittest.TestCase):
+    def test_empty_event_topic_is_rejected(self):
+        master = Master(port=0)
+        master.start()
+        self.addCleanup(master.stop)
+        config = EXEC / "simulation/config/exec.yaml"
+        env = dict(os.environ, ROS_MASTER_URI=master.uri, ROS_IP="127.0.0.1",
+                   COPAW_EXEC_TASK_EVENT_TOPIC="")
+        for command in ([BIN / "diff_exec_fsm", f"_config_path:={config}"],
+                        [BIN / "diff_exec_terminal"]):
+            with self.subTest(node=command[0].name):
+                result = subprocess.run(command, env=env, input="", text=True, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("COPAW_EXEC_TASK_EVENT_TOPIC must not be empty", result.stderr)
+
     def test_request_lifecycle(self):
         master = Master(port=0)
         master.start()
@@ -66,7 +80,6 @@ class TaskEventContract(unittest.TestCase):
         bridge.start()
         self.assertTrue(bridge.enabled)
         self.addCleanup(rospy.signal_shutdown, "contract test complete")
-        self.addCleanup(bridge.stop)
         feedback = rospy.Publisher("/exec/adapter/status", MotionStatus, queue_size=10)
         state = rospy.Publisher("/mavros/state", State, queue_size=10)
         rc = rospy.Publisher("/mavros/rc/in", RCIn, queue_size=10)
@@ -99,11 +112,13 @@ class TaskEventContract(unittest.TestCase):
             cloud.publish(create_cloud_xyz32(header, [(2, 0, 1)]))
 
         ticks = rospy.Subscriber("/monitor/command_status", Int32, monitor_tick)
-        self.addCleanup(ticks.unregister)
         node = subprocess.Popen([BIN / "diff_exec_fsm", "_config_path:=" + str(path),
                                  f"_model_url:=http://127.0.0.1:{server.server_port}/v1"])
         self.addCleanup(node.wait)
         self.addCleanup(node.send_signal, signal.SIGINT)
+        self.addCleanup(bridge.stop)
+        for subscriber in (ticks, motion, event_sub):
+            self.addCleanup(subscriber.unregister)
         connected.get()
 
         def submit(step, name, **args):

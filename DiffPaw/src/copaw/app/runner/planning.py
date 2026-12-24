@@ -48,7 +48,6 @@ from ...flight.models import (
     EXPLORATION_FLIGHT_TASK_ID,
     FINISH_VIDEO_OBSERVATION_TOOL_NAME,
     MAP_SEARCH_FLIGHT_TASK_ID,
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
     START_VIDEO_OBSERVATION_TOOL_NAME,
     INDOOR_NAVIGATION_FLIGHT_TASK_ID,
     TRACKING_FLIGHT_TASK_ID,
@@ -58,7 +57,6 @@ from ...flight.models import (
     build_ros_task_capability_guide,
     get_flight_task_display_name,
     is_hover_command_text,
-    is_navigation_command_text,
     is_tracking_command_text,
     normalize_flight_task_id,
     parse_hover_duration_seconds,
@@ -108,7 +106,6 @@ _OBSERVATION_SESSION_FINISH_TOOL_NAMES = {
     FINISH_VIDEO_OBSERVATION_TOOL_NAME,
 }
 _NAVIGATION_TOOL_NAMES = {
-    "amap_navigation",
     "search_map",
     "map_navigation",
 }
@@ -324,7 +321,6 @@ _MAP_REPLAN_MARKERS = (
     "map",
     "navigate",
     "navigation",
-    "amap_navigation",
 )
 _LOOK_AROUND_REPLAN_MARKERS = (
     "环顾四周",
@@ -441,9 +437,6 @@ def _translate_vla_command_for_display(command: str) -> str:
     exact = exact_map.get(normalized.lower())
     if exact:
         return exact
-
-    if is_navigation_command_text(normalized):
-        return "智能导航"
 
     if normalized.startswith("探索"):
         return normalized
@@ -703,23 +696,16 @@ def _build_contextual_display_title(
     task_id: int | None = None,
 ) -> str:
     normalized = re.sub(r"\s+", " ", (command or "").strip())
-    if _user_query_prefers_chinese_display(user_query) and (
-        task_id in {
-            OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-            INDOOR_NAVIGATION_FLIGHT_TASK_ID,
-        }
-        or is_navigation_command_text(normalized)
+    if (
+        _user_query_prefers_chinese_display(user_query)
+        and task_id == INDOOR_NAVIGATION_FLIGHT_TASK_ID
     ):
         target = (
             _extract_contextual_target_from_user_query(user_query)
             or _extract_action_target_from_text(normalized)
         )
         if target:
-            if task_id == OUTDOOR_NAVIGATION_FLIGHT_TASK_ID:
-                return f"GPS导航到{target}"
-            if task_id == INDOOR_NAVIGATION_FLIGHT_TASK_ID:
-                return f"智能导航到{target}"
-            return f"导航到{target}"
+            return f"智能导航到{target}"
 
     fallback = _translate_vla_command_for_display(normalized)
     if not _user_query_prefers_chinese_display(user_query):
@@ -1071,11 +1057,6 @@ def build_plan_payload(pending_plan: PendingPlan, language: str = "zh") -> dict[
     }
 
 
-def _looks_like_navigation_placeholder_text(text: str) -> bool:
-    normalized = (text or "").strip()
-    return normalized.startswith("[") and "\"position\"" in normalized
-
-
 def _build_demo_markdown_step_title(
     step: PlanStep,
     previous_step: PlanStep | None = None,
@@ -1084,22 +1065,11 @@ def _build_demo_markdown_step_title(
     raw_string = (step.string or "").strip()
     normalized_task_id = normalize_flight_task_id(step.task_id)
     is_generic_navigation_text = (
-        raw_title in {"智能导航", "GPS导航"}
-        or raw_string in {"智能导航", "GPS导航"}
+        raw_title == "智能导航"
         or raw_string.startswith("智能导航")
     )
 
-    if not (
-        normalized_task_id in {
-            OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-            INDOOR_NAVIGATION_FLIGHT_TASK_ID,
-        }
-        and (
-            _looks_like_navigation_placeholder_text(raw_title)
-            or _looks_like_navigation_placeholder_text(raw_string)
-            or is_generic_navigation_text
-        )
-    ):
+    if normalized_task_id != INDOOR_NAVIGATION_FLIGHT_TASK_ID or not is_generic_navigation_text:
         return raw_title
 
     prev_is_map_search = False
@@ -1113,13 +1083,9 @@ def _build_demo_markdown_step_title(
         if destination:
             return f"前往{destination}门口"
 
-    if raw_title and raw_title not in {"智能导航", "GPS导航"}:
+    if raw_title and raw_title != "智能导航":
         return raw_title
-    if (
-        raw_string
-        and raw_string not in {"智能导航", "GPS导航"}
-        and not _looks_like_navigation_placeholder_text(raw_string)
-    ):
+    if raw_string and raw_string != "智能导航":
         return raw_string
 
     return "前往目标地点"
@@ -1369,7 +1335,6 @@ def _build_planning_messages(
     previous_plan: PendingPlan | None = None,
     revision_feedback: str | None = None,
     strict_format: bool = False,
-    navigation_mode: str = "indoor",
     flight_mode: bool = True,
 ) -> list[Msg]:
     safety_prompt = build_safety_prompt_from_working_dir(flight_mode=flight_mode)
@@ -1382,10 +1347,6 @@ def _build_planning_messages(
     planning_prompt = (
         f"{env_context}\n\n{safety_prompt}\n\n{system_prompt}\n\n{planning_prompt}"
     )
-
-    # 添加导航模式信息
-    navigation_mode_text = "户外" if navigation_mode == "outdoor" else "室内"
-    planning_prompt += f"\n\n[当前导航模式]: {navigation_mode_text}导航模式"
 
     if strict_format:
         planning_prompt += (
@@ -1580,7 +1541,6 @@ async def _call_model_with_preview(
     user_query: str = "",
     enable_safe_reasoning: bool = False,
     language: str = "zh",
-    navigation_mode: str = "indoor",
     request_id: str | None = None,
 ) -> Any:
     safe_reasoning_task = None
@@ -1592,7 +1552,6 @@ async def _call_model_with_preview(
                 user_query,
                 preview_callback=preview_callback,
                 language=language,
-                navigation_mode=navigation_mode,
                 request_id=request_id,
             )
         )
@@ -1942,7 +1901,7 @@ def _looks_like_flight_action_command(text: str | None) -> bool:
         return True
     if parse_hover_duration_seconds(normalized) is not None:
         return True
-    if is_tracking_command_text(normalized) or is_navigation_command_text(normalized):
+    if is_tracking_command_text(normalized):
         return True
     if re.fullmatch(_EXPLORATION_OBJECT_COMMAND_PATTERN, normalized, re.IGNORECASE):
         return True
@@ -2002,7 +1961,6 @@ def _looks_like_flight_action_command(text: str | None) -> bool:
             "探索",
             "搜索",
             "寻找",
-            "GPS导航",
             "智能导航",
             "保持悬停",
             "悬停",
@@ -2918,11 +2876,11 @@ def _extract_action_target_from_text(text: str) -> str:
         return ""
 
     patterns = (
-        r"(?:GPS\s*导航\s*到|GPS\s*导航\s*至|户外\s*导航\s*到|室内\s*导航\s*到|智能\s*导航\s*到|导航\s*到|导航\s*至)(?P<target>.+)",
+        r"(?:室内\s*导航\s*到|智能\s*导航\s*到|导航\s*到|导航\s*至)(?P<target>.+)",
         r"(?:飞到|飞向|前往|飞往|去往|去到|到达|靠近|接近)(?P<target>.+)",
         r"(?:找到|找出|寻找|搜索|查找|搜到|找)(?P<target>.+)",
         r"(?:返回到|返回|回到)(?P<target>.+)",
-        r"(?:gps\s+navigation\s+to|smart\s+navigation\s+to|outdoor\s+navigation\s+to|indoor\s+navigation\s+to|reach|fly to|move to|go to|navigate to|find|search(?: for)?|return to)\s+(?P<target>.+)",
+        r"(?:smart\s+navigation\s+to|indoor\s+navigation\s+to|reach|fly to|move to|go to|navigate to|find|search(?: for)?|return to)\s+(?P<target>.+)",
     )
     for pattern in patterns:
         match = re.fullmatch(pattern, normalized, re.IGNORECASE)
@@ -3114,13 +3072,15 @@ def _has_flight_or_navigation_mainline(steps: list[PlanStep]) -> bool:
         DEFAULT_FLIGHT_TASK_ID,
         TRACKING_FLIGHT_TASK_ID,
         EXPLORATION_FLIGHT_TASK_ID,
-        OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
         INDOOR_NAVIGATION_FLIGHT_TASK_ID,
     }
     return any(
-        step.tool_name is None
-        and normalize_flight_task_id(step.task_id) in action_task_ids
-        and not _is_non_executable_condition_step(step)
+        is_exec_dispatchable_tool(step.tool_name)
+        or (
+            step.tool_name is None
+            and normalize_flight_task_id(step.task_id) in action_task_ids
+            and not _is_non_executable_condition_step(step)
+        )
         for step in steps
     )
 
@@ -3171,7 +3131,10 @@ def _inject_explicit_visual_adjustment_step_from_query(
 ) -> list[PlanStep]:
     if not steps or not any(_is_current_camera_visual_step(step) for step in steps):
         return steps
-    if any(step.tool_name is None for step in steps):
+    if any(
+        step.tool_name is None or is_exec_dispatchable_tool(step.tool_name)
+        for step in steps
+    ):
         return steps
 
     turn_command = _extract_explicit_turn_command_from_query(user_query)
@@ -3196,7 +3159,7 @@ def _looks_like_navigation_mainline_candidate(step: PlanStep) -> bool:
     if step.tool_name is not None:
         return False
     normalized_task_id = normalize_flight_task_id(step.task_id)
-    if normalized_task_id not in {DEFAULT_FLIGHT_TASK_ID, OUTDOOR_NAVIGATION_FLIGHT_TASK_ID, INDOOR_NAVIGATION_FLIGHT_TASK_ID}:
+    if normalized_task_id not in {DEFAULT_FLIGHT_TASK_ID, INDOOR_NAVIGATION_FLIGHT_TASK_ID}:
         return False
 
     text = re.sub(r"\s+", " ", (step.string or step.title or "").strip())
@@ -3212,11 +3175,11 @@ def _looks_like_navigation_mainline_candidate(step: PlanStep) -> bool:
     lowered = text.lower()
     if _parse_reach_command(text) is not None:
         return True
-    if text in ("智能导航", "GPS导航", "Indoor navigation", "Outdoor navigation", "Smart navigation"):
+    if text in ("智能导航", "Indoor navigation", "Smart navigation"):
         return True
     return (
-        text.startswith(("飞到", "前往", "去到", "到达", "导航", "智能导航", "GPS导航", "户外导航", "室内导航"))
-        or lowered.startswith(("reach ", "navigate to ", "go to ", "fly to ", "navigation to ", "gps navigation to ", "indoor navigation to ", "outdoor navigation to ", "smart navigation to "))
+        text.startswith(("飞到", "前往", "去到", "到达", "导航", "智能导航", "室内导航"))
+        or lowered.startswith(("reach ", "navigate to ", "go to ", "fly to ", "navigation to ", "indoor navigation to ", "smart navigation to "))
     )
 
 
@@ -3224,21 +3187,19 @@ def _normalize_navigation_mainline_steps(
     steps: list[PlanStep],
     *,
     user_query: str,
-    navigation_mode: str = "indoor",
     language: str = "zh",
 ) -> list[PlanStep]:
-    logger.info("[导航模式] steps before navigation normalization: %s", steps)
-
     if not steps or not _query_requests_navigation_mainline(user_query):
         return steps
 
     is_english = language.lower().startswith("en")
     normalized_steps = list(steps)
-    indexes_to_drop: set[int] = set()
 
     for index, step in enumerate(normalized_steps[:-1]):
-        # 检查当前步骤是否为导航工具
-        if ((step.tool_name or "").strip().lower() not in _NAVIGATION_TOOL_NAMES and normalize_flight_task_id(step.task_id) != MAP_SEARCH_FLIGHT_TASK_ID):
+        if (
+            (step.tool_name or "").strip().lower() not in _NAVIGATION_TOOL_NAMES
+            and normalize_flight_task_id(step.task_id) != MAP_SEARCH_FLIGHT_TASK_ID
+        ):
             continue
 
         next_step = normalized_steps[index + 1]
@@ -3249,23 +3210,18 @@ def _normalize_navigation_mainline_steps(
             step,
             fallback_step=next_step,
         )
-        logger.info("[导航模式] 索引%d: 提取的目标: %s", index, destination)
 
         if not destination:
             continue
 
-        if navigation_mode == "outdoor":
-            rewritten = f"Outdoor navigation to {destination}" if is_english else f"户外导航到{destination}"
-            task_id = OUTDOOR_NAVIGATION_FLIGHT_TASK_ID
-            indexes_to_drop.add(index)
-        else:
-            rewritten = f"Indoor navigation to {destination}" if is_english else f"室内导航到{destination}"
-            task_id = INDOOR_NAVIGATION_FLIGHT_TASK_ID
+        rewritten = (
+            f"Indoor navigation to {destination}" if is_english else f"室内导航到{destination}"
+        )
 
         normalized_steps[index + 1] = PlanStep(
             title=rewritten,
             details=next_step.details,
-            task_id=task_id,
+            task_id=INDOOR_NAVIGATION_FLIGHT_TASK_ID,
             destination=destination,
             string=rewritten,
             resolved_string=next_step.resolved_string,
@@ -3273,17 +3229,6 @@ def _normalize_navigation_mainline_steps(
             tool_input={},
             replan_instruction=next_step.replan_instruction,
         )
-
-    if indexes_to_drop:
-        logger.info(
-            "[导航模式] 删除索引: %s, 原始=%s",
-            indexes_to_drop,
-            len(normalized_steps),
-        )
-        normalized_steps = [
-            step for index, step in enumerate(normalized_steps)
-            if index not in indexes_to_drop
-        ]
 
     return normalized_steps
 
@@ -3301,35 +3246,12 @@ def _extract_plan_step_destination(
         if destination:
             return destination
     logger.error(
-        "[导航模式] 步骤缺少 destination 字段: title=%s string=%s task_id=%s",
+        "场景图导航步骤缺少 destination 字段: title=%s string=%s task_id=%s",
         getattr(step, "title", ""),
         getattr(step, "string", ""),
         getattr(step, "task_id", ""),
     )
     return ""
-
-
-def _ensure_outdoor_navigation_destination(
-    step: PlanStep,
-) -> PlanStep:
-    if normalize_flight_task_id(step.task_id) != OUTDOOR_NAVIGATION_FLIGHT_TASK_ID:
-        return step
-
-    destination = _extract_plan_step_destination(step)
-    if destination == str(getattr(step, "destination", "") or "").strip():
-        return step
-
-    return PlanStep(
-        title=step.title,
-        details=step.details,
-        task_id=step.task_id,
-        destination=destination,
-        string=step.string,
-        resolved_string=step.resolved_string,
-        tool_name=step.tool_name,
-        tool_input=dict(step.tool_input or {}),
-        replan_instruction=step.replan_instruction,
-    )
 
 
 def _prune_redundant_navigation_followup_before_scene_vqa(
@@ -3443,7 +3365,9 @@ def _normalize_relative_observation_turn_steps(
     user_query: str,
 ) -> list[PlanStep]:
     relative_target = _query_requests_relative_target_observation(user_query)
-    if not relative_target:
+    if not relative_target or any(
+        is_exec_dispatchable_tool(step.tool_name) for step in steps
+    ):
         return steps
 
     if any(
@@ -3560,7 +3484,6 @@ def _is_non_executable_condition_step(step: PlanStep) -> bool:
         DEFAULT_FLIGHT_TASK_ID,
         TRACKING_FLIGHT_TASK_ID,
         EXPLORATION_FLIGHT_TASK_ID,
-        OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
         VQA_FLIGHT_TASK_ID,
         TOOL_FLIGHT_TASK_ID,
         MAP_SEARCH_FLIGHT_TASK_ID,
@@ -4273,19 +4196,14 @@ def _normalize_execution_plan_step(
         details=normalized_step.details,
         task_id=resolved_task_id,
         destination=(
-            _extract_plan_step_destination(normalized_step)
-            if resolved_task_id
-            in (
-                OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-                MAP_SEARCH_FLIGHT_TASK_ID,
-                INDOOR_NAVIGATION_FLIGHT_TASK_ID,
-            )
+            _extract_plan_step_destination(step)
+            if resolved_task_id in (MAP_SEARCH_FLIGHT_TASK_ID, INDOOR_NAVIGATION_FLIGHT_TASK_ID)
             else ""
         ),
         string=final_string,
         resolved_string=normalized_step.resolved_string,
         tool_name=None,
-        tool_input={},
+        tool_input=normalized_step.tool_input if resolved_task_id == MAP_SEARCH_FLIGHT_TASK_ID else {},
         replan_instruction=normalized_step.replan_instruction,
     )
 
@@ -4410,7 +4328,6 @@ def _normalize_execution_plan_steps(
     steps: list[PlanStep],
     *,
     user_query: str,
-    navigation_mode: str = "indoor",
     language: str = "zh",
 ) -> list[PlanStep]:
     # 逐步归一化每个步骤，过滤空步骤
@@ -4453,7 +4370,6 @@ def _normalize_execution_plan_steps(
     normalized_steps = _normalize_navigation_mainline_steps(
         normalized_steps,
         user_query=user_query,
-        navigation_mode=navigation_mode,
         language=language,
     )
     # 从查询中注入显式的视觉调整步骤（如"转向"）
@@ -4520,10 +4436,6 @@ def _normalize_execution_plan_steps(
         normalized_steps,
         user_query=user_query,
     )
-    normalized_steps = [
-        _ensure_outdoor_navigation_destination(step)
-        for step in normalized_steps
-    ]
     return normalized_steps
 
 
@@ -5750,7 +5662,6 @@ def _finalize_execution_plan(
     *,
     user_query: str,
     max_steps: int,
-    navigation_mode: str = "indoor",
     language: str = "zh",
 ) -> ExecutionPlan:
     plan.title = (plan.title or "").strip() or "执行计划"
@@ -5758,7 +5669,6 @@ def _finalize_execution_plan(
     plan.steps = _normalize_execution_plan_steps(
         plan.steps,
         user_query=user_query,
-        navigation_mode=navigation_mode,
         language=language,
     )
     plan.steps = plan.steps[:max_steps]
@@ -5861,7 +5771,6 @@ async def generate_execution_plan(
     language: str = "zh",
     reviewing_text: str | None = None,
     request_id: str | None = None,
-    navigation_mode: str = "indoor",
     flight_mode: bool = True,
 ) -> ExecutionPlan:
     """Generate a structured execution plan from the active LLM."""
@@ -5895,7 +5804,6 @@ async def generate_execution_plan(
         previous_plan=previous_plan,
         revision_feedback=revision_feedback,
         strict_format=True,
-        navigation_mode=navigation_mode,
         flight_mode=flight_mode,
     )
     prompt = await formatter.format(planning_messages)
@@ -5935,7 +5843,6 @@ async def generate_execution_plan(
             user_query=effective_user_query,
             enable_safe_reasoning=enable_safe_reasoning,
             language=language,
-            navigation_mode=navigation_mode,
             request_id=request_id,
         )
         logger.info("规划模型输出: %s", response)
@@ -5977,7 +5884,6 @@ async def generate_execution_plan(
             parsed_plan,
             user_query=effective_user_query,
             max_steps=max_steps,
-            navigation_mode=navigation_mode,
             language=language,
         )
         if not review_enabled:
@@ -6011,7 +5917,6 @@ async def generate_execution_plan(
             reviewed_plan,
             user_query=effective_user_query,
             max_steps=max_steps,
-            navigation_mode=navigation_mode,
             language=language,
         )
         if language == "en":
@@ -6043,7 +5948,6 @@ async def generate_execution_plan(
                 parsed_plan,
                 user_query=effective_user_query,
                 max_steps=max_steps,
-                navigation_mode=navigation_mode,
                 language=language,
             )
             return final_plan
@@ -6105,6 +6009,9 @@ def _normalize_followup_step_token(value: Any) -> str:
 
 def _build_followup_step_signature(step: Any) -> str:
     tool_name = _normalize_followup_step_token(getattr(step, "tool_name", None))
+    # Identical native calls can move the vehicle again.
+    if is_exec_dispatchable_tool(tool_name):
+        return ""
     tool_input = dict(getattr(step, "tool_input", {}) or {})
     if tool_name in _VISION_TOOL_NAMES:
         summary_instruction = _normalize_followup_step_token(
@@ -6135,7 +6042,8 @@ def _build_followup_step_signature(step: Any) -> str:
         or getattr(step, "string", None)
         or getattr(step, "title", None),
     )
-    return f"{task_id}:{command}"
+    # Unnamed steps can carry explicit v1 envelopes.
+    return "" if command.startswith("{") else f"{task_id}:{command}"
 
 
 def _prune_followup_plan_steps(
@@ -6223,7 +6131,6 @@ async def generate_followup_execution_plan(
     env_context: str,
     max_steps: int,
     language: str = "zh",
-    navigation_mode: str = "indoor",
 ) -> ExecutionPlan:
     """Generate only the remaining execution steps after a tool result arrives."""
     followup_user_query = replan_instruction.strip() or original_user_query
@@ -6251,7 +6158,6 @@ async def generate_followup_execution_plan(
         parsed_plan,
         user_query=followup_user_query,
         max_steps=max_steps,
-        navigation_mode=navigation_mode,
         language=language,
     )
     finalized_plan.steps = _prune_followup_plan_steps(

@@ -43,7 +43,11 @@ def main():
     parser.add_argument('--require-visible-target',action='store_true',help='Require actual object grounding, not just a completed motion')
     parser.add_argument('--timeout',type=float,default=90)
     parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args(rospy.myargv()[1:]); args.output.mkdir(parents=True,exist_ok=True)
+    args=parser.parse_args(rospy.myargv()[1:])
+    event_topic = os.environ.get('COPAW_EXEC_TASK_EVENT_TOPIC', '/monitor/task_event')
+    if not event_topic:
+        parser.error('COPAW_EXEC_TASK_EVENT_TOPIC must not be empty')
+    args.output.mkdir(parents=True,exist_ok=True)
     request_id = str(time.time_ns())
     if not args.chat:
         try:
@@ -61,7 +65,7 @@ def main():
         trace.append([m.header.stamp.to_sec(),p.x,p.y,p.z,q.x,q.y,q.z,q.w])
     def task_event(m):
         event = json.loads(m.data)
-        if args.chat or event.get('schema') != 'diff_exec.task_event/v1' or event.get('request_id') != request_id:
+        if event.get('schema') != 'diff_exec.task_event/v1' or event.get('request_id') != request_id:
             return
         events.append({'at':time.time(),'topic':'task_event',**event})
         if event['status'] in ('done', 'fail'):
@@ -69,14 +73,18 @@ def main():
             state['final'] = event['outcome']
     def chat(m):
         parts=m.data.split('\t',2)
-        if args.chat and len(parts)==3 and parts[0]==request_id:
+        if len(parts)==3 and parts[0]==request_id:
             events.append({'at':time.time(),'topic':'chat','phase':parts[1],'text':parts[2]})
             if parts[1] in ['ok','error']: state['final']=parts[2]; state['chat_ok']=parts[1]=='ok'
-    subs=[rospy.Subscriber('/exec/output/result',ExecResult,target,queue_size=20),
-          rospy.Subscriber('/drone_0_visual_slam/odom',Odometry,odom,queue_size=1000),
-          rospy.Subscriber(os.environ.get('COPAW_EXEC_TASK_EVENT_TOPIC', '/monitor/task_event'),String,task_event,queue_size=100),
-          rospy.Subscriber('/monitor/navigation_progress',String,lambda m:events.append({'at':time.time(),'topic':'progress','text':m.data}),queue_size=100),
-          rospy.Subscriber('/exec/chat/response',String,chat,queue_size=100)]
+    if args.chat:
+        subs = [rospy.Subscriber('/exec/chat/response', String, chat, queue_size=100)]
+    else:
+        subs = [
+            rospy.Subscriber('/exec/output/result', ExecResult, target, queue_size=20),
+            rospy.Subscriber('/drone_0_visual_slam/odom', Odometry, odom, queue_size=1000),
+            rospy.Subscriber(event_topic, String, task_event, queue_size=100),
+            rospy.Subscriber('/monitor/navigation_progress', String, lambda m:events.append({'at':time.time(),'topic':'progress','text':m.data}), queue_size=100),
+        ]
     pub=rospy.Publisher('/exec/chat/request' if args.chat else '/exec/input/request',String if args.chat else ExecRequest,queue_size=10)
     deadline=time.monotonic()+10
     while pub.get_num_connections()==0 and time.monotonic()<deadline: time.sleep(.05)

@@ -445,6 +445,7 @@ class UnityProjectLockTests(unittest.TestCase):
                     patch.object(self.session, 'wait_editor'):
                 self.session.ensure_editor()
                 self.assertIn('-force-'+api, start.call_args.args[0])
+                self.assertIn(scene, start.call_args.args[0])
                 self.assertIn('-diffVlnTcpPort', start.call_args.args[0])
         self.session.a.scene = 'office'
         with self.assertRaisesRegex(RuntimeError, 'Graphics API changed'):

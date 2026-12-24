@@ -81,8 +81,8 @@ summary: "计划模式严格格式示例"
 
 步骤要求：
 - 普通飞行动作步骤至少提供 `title`、`task_id`、`string`
-- `task_id` 必须是数字，只能从 `[0, 1, 2, 3, 4, 5, 6, 7]` 中选择
-- 映射关系：`0=飞行动作`，`1=跟踪动作`，`2=探索动作`，`3=户外导航`，`4=视觉问答`，`5=工具调用(非导航)`，`6=地图搜索`，`7=智能导航`
+- `task_id` 必须是数字，只能从 `[0, 1, 2, 4, 5, 6, 7]` 中选择
+- 映射关系：`0=飞行动作`，`1=跟踪动作`，`2=探索动作`，`4=视觉问答`，`5=工具调用(非导航)`，`6=地图搜索`，`7=智能导航`
 - 工具步骤优先提供 `title`、`tool_name`、`tool_input`；需要条件续规划时再补 `replan_instruction`
 - 飞行/导航原子步骤优先使用 Diff-Exec 原生 `tool_name` + `tool_input`（并设 `task_id: 0`）：`basic_flight.translate`、`basic_flight.translate_clock`、`basic_flight.rotate`、`basic_flight.rotate_clock`、`basic_flight.return`、`basic_flight.return_to_object`、`navigation.target`，以及显式控制 `takeoff`、`landing`、`emergency-stop`
 - `navigation.target` 在 `bearing="none"` 时禁止传 `distance_m`
@@ -95,16 +95,16 @@ summary: "计划模式严格格式示例"
 - 如果用户明确要求“探索”且给出了具体目标，优先直接输出一条 `task_id=2` 的探索步骤；不要把探索过程拆成多条扫描、位移、视觉问答后再补 `Find/Search`
 - 如果用户原话没有出现“探索”两个字，禁止输出 `task_id=2`，也不要输出 `Find the ...`。对“找找/搜索/寻找/查找/确认有没有”等说法，一律用 `task_id=0` 的 `Reach/Turn/Move ...` 主线 + 视觉工具来完成“找+确认属性”。
 - 如果用户说“返航”，应默认写成返回起飞点 / 返航点，不要写成 `Return to previous location`
-- 如果用户原话包含”导航”关键字，室内模式下应改写为 `task_id=6` 的地图搜索 + `task_id=7` 的智能导航；户外模式下保留 `task_id=3`，不需要添加`task_id=6` 的地图搜索
-- 如果用户请求的核心意图是”去特定地点帮我取/拿某样东西”，即使没有”导航”关键字，也按当前模式触发导航链路（室内：task_id=6 + task_id=7；户外：task_id=3），导航后紧接 `Hover for 5 seconds`（task_id=0）等待取件，悬停后再追加 `Return to origin`（task_id=0）返回出发点；不要错误生成 `Reach ...` 飞行动作
+- 用户明确要求“导航”时，先搜索室内场景图（`task_id=6`），再执行室内导航（`task_id=7`）。两步均省略 `tool_name`，顶层 `destination` 只填该组的目标名称。多个目的地各用一组步骤。
+- 去指定地点取件时，即使用户没说“导航”，也要先规划 `task_id=6` 和 `task_id=7`。抵达后悬停取件（`Hover for 5 seconds`，用户指定时长时按指定值），再返回起点（`basic_flight.return`，`tool_input={"target":"origin"}`）。悬停和返航均用 `task_id=0`。
 - 如果用户要求“导航到某地”，不要只输出地图搜索步骤就结束；地图搜索后仍要保留实际导航主线
 - 如果计划里只有一个 observation session 且它要回答”路上/沿途”和”目的地”的问题，那么 `start_video_observation` 必须在第一条实际飞行动作之前，`finish_video_observation` 必须在最后一条实际飞行动作之后
 - 如果 observation session 已经覆盖整段主线，而用户没有明确要求悬停、环顾四周或到达确认，不要额外插入 `Hover for N seconds`、`look around` 或”确认已到达”这类步骤
 - 不要把”录制 N 秒视频”/”recording N seconds video”误解为需要插入 `Hover for N seconds` 悬停步骤；录制视频的时长由 observation session 自动管理，不需要额外的悬停动作
 - 不要输出字符串型 `task_id`
-- **task_id=4（视觉问答）触发硬规则**：飞行动作（task_id=0）或导航步骤（task_id=3、6、7）执行后到达目标本身，不是插入 task_id=4 步骤的理由；task_id=4 只允许在以下两种情况下出现：用户明确要求对目标进行视觉观察、读取、识别或描述；视觉结果用于决定后续条件分支（配合 replan_instruction）
+- **task_id=4（视觉问答）触发硬规则**：飞行动作（task_id=0）或导航步骤（task_id=6、7）执行后到达目标本身，不是插入 task_id=4 步骤的理由；task_id=4 只允许在以下两种情况下出现：用户明确要求对目标进行视觉观察、读取、识别或描述；视觉结果用于决定后续条件分支（配合 replan_instruction）
 
-导航关键词最小示例（室内模式，注意两步都带 `destination`）：
+以下室内导航示例的两步都包含 `destination`。
 
 ```json
 {

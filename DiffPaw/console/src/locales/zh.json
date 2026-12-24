@@ -517,7 +517,6 @@
     "stepTypeTracking": "跟踪动作",
     "stepTypeExploration": "探索动作",
     "stepTypeNavigation": "智能导航",
-    "stepTypeLegacyNavigation": "GPS导航",
     "toolStepVisionMission": "调用视觉分析确认任务结果",
     "toolStepVisionVideo": "调用视频视觉总结",
     "toolStepVisionCamera": "调用视觉分析确认当前画面",
@@ -618,9 +617,7 @@
     "battery": "电池电量",
     "batteryTooltip": "电池电量：{{percentage}}%（{{voltage}}V）",
     "batteryLoading": "获取电量中...",
-    "batteryLow": "电量较低",
-    "indoor": "室内",
-    "outdoor": "户外"
+    "batteryLow": "电量较低"
   },
   "sidebar": {
     "newVersion": "发现新版本 v{{version}}，点击前往升级",
@@ -633,18 +630,8 @@
   "mediaPanel": {
     "floatCard": "悬浮面板",
     "dragHint": "按住拖动",
-    "gps": "GPS",
     "video": "视频",
-    "gpsPlaceholder": "GPS地图",
     "videoPlaceholder": "实时视频",
-    "gpsConnected": "RTK已连接",
-    "gpsWaiting": "等待定位",
-    "coordinateSystem": "坐标系",
-    "historyPath": "历史轨迹",
-    "plannedPath": "规划路径",
-    "heading": "航向",
-    "coordinates": "经纬度",
-    "quality": "定位",
     "videoOffline": "暂未接入实时视频流"
   },
   "task0Panel": {

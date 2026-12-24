@@ -967,10 +967,8 @@ export default function ChatPage() {
       const session_id = window.currentSessionId || session?.session_id || "";
       const user_id = window.currentUserId || session?.user_id || "default";
       const channel = window.currentChannel || session?.channel || "console";
-      const navigation_mode = window.localStorage.getItem("navigationMode") || "indoor";
       const modeForRequest = sessionModeRef.current;
       const planConfirmForRequest = modeForRequest === "flight";
-      console.log("[DEBUG] Reading navigationMode from localStorage:", navigation_mode);
       const activeChatId =
         currentChatId || window.currentChatId || session_id || null;
       const responseMessageId =
@@ -994,7 +992,6 @@ export default function ChatPage() {
         coding_mode_enabled: modeForRequest === "coding",
         enable_safe_reasoning: planConfirmForRequest,
         language: i18n.language,
-        navigation_mode,
         ...biz_params,
       };
 

@@ -5,11 +5,6 @@ from agentscope.tool import (
     write_text_file,
 )
 
-from .amap_navigation import (
-    amap_navigation,
-    convert_navigation_result_to_ros_waypoints,
-    convert_navigation_result_to_ros_prompt,
-)
 from .file_io import (
     read_file,
     write_file,
@@ -81,9 +76,6 @@ __all__ = [
     "create_rag_answer_tool",
     "get_current_time",
     "get_weather",
-    "amap_navigation",
-    "convert_navigation_result_to_ros_waypoints",
-    "convert_navigation_result_to_ros_prompt",
 
     # 新的主视觉 API
     "take_photo",

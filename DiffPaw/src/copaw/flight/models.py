@@ -25,7 +25,6 @@ FlightEventStatus = Literal["running", "done", "fail"]
 DEFAULT_FLIGHT_TASK_ID = 0
 TRACKING_FLIGHT_TASK_ID = 1
 EXPLORATION_FLIGHT_TASK_ID = 2
-OUTDOOR_NAVIGATION_FLIGHT_TASK_ID = 3
 VQA_FLIGHT_TASK_ID = 4
 TOOL_FLIGHT_TASK_ID = 5
 MAP_SEARCH_FLIGHT_TASK_ID = 6
@@ -38,7 +37,6 @@ FLIGHT_TASK_NAME_BY_ID = {
     DEFAULT_FLIGHT_TASK_ID: "VLA",
     TRACKING_FLIGHT_TASK_ID: "TRACKING",
     EXPLORATION_FLIGHT_TASK_ID: "EXPLORATION",
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID: "OUTDOOR_NAVIGATION",
     VQA_FLIGHT_TASK_ID: "VQA",
     TOOL_FLIGHT_TASK_ID: "TOOL",
     MAP_SEARCH_FLIGHT_TASK_ID: "MAP_SEARCH",
@@ -48,7 +46,6 @@ FLIGHT_TASK_DISPLAY_NAME_BY_ID = {
     DEFAULT_FLIGHT_TASK_ID: "飞行动作",
     TRACKING_FLIGHT_TASK_ID: "跟踪动作",
     EXPLORATION_FLIGHT_TASK_ID: "探索动作",
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID: "户外导航",
     VQA_FLIGHT_TASK_ID: "视觉问答",
     TOOL_FLIGHT_TASK_ID: "工具调用",
     MAP_SEARCH_FLIGHT_TASK_ID: "地图搜索",
@@ -58,7 +55,6 @@ FLIGHT_TASK_DISPLAY_NAME_BY_ID_EN = {
     DEFAULT_FLIGHT_TASK_ID: "Flight Action",
     TRACKING_FLIGHT_TASK_ID: "Tracking Action",
     EXPLORATION_FLIGHT_TASK_ID: "Exploration Action",
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID: "Outdoor Navigation",
     VQA_FLIGHT_TASK_ID: "VQA",
     TOOL_FLIGHT_TASK_ID: "Tool Call",
     MAP_SEARCH_FLIGHT_TASK_ID: "Map Search",
@@ -69,7 +65,6 @@ ROS_TASK_ID_CODE_BY_NAME = {
     "VLA": DEFAULT_FLIGHT_TASK_ID,
     "TRACKING": TRACKING_FLIGHT_TASK_ID,
     "EXPLORATION": EXPLORATION_FLIGHT_TASK_ID,
-    "OUTDOOR_NAVIGATION": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
 }
 
 _TASK_ID_ALIASES = {
@@ -77,7 +72,6 @@ _TASK_ID_ALIASES = {
     "0": DEFAULT_FLIGHT_TASK_ID,
     "1": TRACKING_FLIGHT_TASK_ID,
     "2": EXPLORATION_FLIGHT_TASK_ID,
-    "3": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
     "4": VQA_FLIGHT_TASK_ID,
     "5": TOOL_FLIGHT_TASK_ID,
     "6": MAP_SEARCH_FLIGHT_TASK_ID,
@@ -89,11 +83,6 @@ _TASK_ID_ALIASES = {
     "EXPLORE": EXPLORATION_FLIGHT_TASK_ID,
     "EXPLORATION": EXPLORATION_FLIGHT_TASK_ID,
     "SEARCH": EXPLORATION_FLIGHT_TASK_ID,
-    "NAV": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-    "NAVIGATION": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-    "GPS_NAVIGATION": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-    "OUTDOOR_NAVIGATION": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-    "WAYPOINT": OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
     "VQA": VQA_FLIGHT_TASK_ID,
     "VISION": VQA_FLIGHT_TASK_ID,
     "VISUAL_QA": VQA_FLIGHT_TASK_ID,
@@ -128,13 +117,6 @@ ROS_TASK_ID_CAPABILITIES = {
         "计数任务（统计指定区域内的目标数量）",
         "支持 `Find $object` / `Count $object` 指令",
         "当前用于带[探索]字面触发或明确计数意图的探索子任务",
-    ),
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID: (
-        "GPS 导航 / 路径点下发",
-        "prompt 为 waypoint JSON 数组字符串",
-        "每个途径点包含 `position`、`bearing`、`distance`",
-        "`position` 为 GCJ-02（火星坐标系）经纬度",
-        "`bearing` 定义：0=正北，90=正西，180=正南，270=正东（逆时针）",
     ),
 }
 
@@ -194,41 +176,6 @@ def is_tracking_command_text(text: str | None) -> bool:
         or normalized.startswith("追踪")
     )
 
-
-def is_navigation_command_text(text: str | None) -> bool:
-    """Return whether the given command looks like a navigation waypoint payload."""
-    normalized = (text or "").strip()
-    if not normalized:
-        return False
-    lowered = normalized.lower()
-    if (
-        "gps导航" in normalized
-        or "路径点" in normalized
-        or "waypoint" in lowered
-        or "gps navigation" in lowered
-    ):
-        return True
-
-    try:
-        parsed = json.loads(normalized)
-    except Exception:
-        parsed = None
-
-    if isinstance(parsed, str) and parsed.strip() != normalized:
-        return is_navigation_command_text(parsed)
-
-    waypoint_payload = parsed
-    if isinstance(parsed, dict):
-        if all(key in parsed for key in ("position", "bearing", "distance")):
-            return True
-        waypoint_payload = parsed.get("waypoints")
-
-    if isinstance(waypoint_payload, list) and waypoint_payload:
-        sample = waypoint_payload[0]
-        if isinstance(sample, dict):
-            return all(key in sample for key in ("position", "bearing", "distance"))
-
-    return False
 
 def is_exploration_command_text(text: str | None) -> bool:
     """Return whether the given command/title explicitly requests exploration."""
@@ -302,7 +249,7 @@ def resolve_flight_task_id(
     title: str | None = None,
     literal_explore: bool = False,
 ) -> int:
-    """Normalize task_id and auto-upgrade tracking/exploration/navigation commands."""
+    """Normalize task_id and auto-upgrade tracking/exploration commands."""
     normalized = normalize_flight_task_id(task_id)
     if normalized == DEFAULT_FLIGHT_TASK_ID and (
         is_tracking_command_text(string) or is_tracking_command_text(title)
@@ -317,10 +264,6 @@ def resolve_flight_task_id(
         or is_exploration_prompt_candidate_text(title)
     ):
         return EXPLORATION_FLIGHT_TASK_ID
-    if normalized == DEFAULT_FLIGHT_TASK_ID and (
-        is_navigation_command_text(string) or is_navigation_command_text(title)
-    ):
-        return OUTDOOR_NAVIGATION_FLIGHT_TASK_ID
     return normalized
 
 
@@ -331,7 +274,6 @@ def get_ros_task_wire_id(task_id: int | str | None) -> int:
         DEFAULT_FLIGHT_TASK_ID,
         TRACKING_FLIGHT_TASK_ID,
         EXPLORATION_FLIGHT_TASK_ID,
-        OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
         MAP_SEARCH_FLIGHT_TASK_ID,
         INDOOR_NAVIGATION_FLIGHT_TASK_ID,
     }:
@@ -357,7 +299,7 @@ def get_flight_task_display_name(task_id: int | None, language: str = "zh") -> s
     """Get display name for task_id based on language.
 
     Args:
-        task_id: Flight task ID (0-7)
+        task_id: Flight task ID
         language: Language code ("zh" or "en")
 
     Returns:
@@ -455,7 +397,6 @@ class FlightSession(BaseModel):
     auto_advance: bool = True
     auto_replan_count: int = 0
     language: str = "zh"
-    navigation_mode: Literal["indoor", "outdoor"] = "indoor"
     created_at: str = Field(default_factory=utc_now_iso)
     updated_at: str = Field(default_factory=utc_now_iso)
     last_event: str | None = None

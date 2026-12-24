@@ -79,8 +79,8 @@ const VISION_RESULT_TOOL_NAMES = new Set([
   ...VISION_TOOL_NAMES,
   "finish_video_observation",
 ]);
+const FLIGHT_CONTROLS = new Set(["takeoff", "landing", "emergency-stop"]);
 const MAP_SEARCH_TOOL_NAMES = new Set([
-  "amap_navigation",
   "search_map",
   "map_navigation",
 ]);
@@ -94,7 +94,6 @@ const TASK_ID_ALIASES: Record<string, number> = {
   "0": 0,
   "1": 1,
   "2": 2,
-  "3": 3,
   "4": 4,
   "5": 5,
   "6": 6,
@@ -102,7 +101,6 @@ const TASK_ID_ALIASES: Record<string, number> = {
   VLA: 0,
   TRACKING: 1,
   EXPLORATION: 2,
-  NAVIGATION: 3,
   VQA: 4,
   TOOL: 5,
   MAP_SEARCH: 6,
@@ -295,6 +293,18 @@ function renderStepTaskTag(
   t: ReturnType<typeof useTranslation>["t"],
 ) {
   const toolName = (step.tool_name || "").trim().toLowerCase();
+  if (
+    toolName.startsWith("basic_flight.") ||
+    toolName === "navigation.target" ||
+    FLIGHT_CONTROLS.has(toolName) ||
+    (!toolName && step.task_id === 0)
+  ) {
+    return (
+      <Tag color="blue">
+        {t("planCard.stepTypeVla", { defaultValue: "飞行动作" })}
+      </Tag>
+    );
+  }
   if (toolName) {
     if (MAP_SEARCH_TOOL_NAMES.has(toolName)) {
       return (
@@ -317,40 +327,9 @@ function renderStepTaskTag(
     );
   }
 
-  const rawString = (step.string || "").trim();
-  const parsedTool = parseInlineToolDirective(rawString);
-  if (parsedTool?.toolName && MAP_SEARCH_TOOL_NAMES.has(parsedTool.toolName.toLowerCase())) {
-    return (
-      <Tag color="cyan">
-        {t("planCard.stepTypeMapSearch", { defaultValue: "地图搜索" })}
-      </Tag>
-    );
-  }
-  if (parsedTool?.toolName) {
-    if (VISION_RESULT_TOOL_NAMES.has(parsedTool.toolName.toLowerCase())) {
-      return (
-        <Tag color="gold">
-          {t("planCard.stepTypeVqa", { defaultValue: "视觉问答" })}
-        </Tag>
-      );
-    }
-    return (
-      <Tag color="purple">
-        {t("planCard.stepTypeTool", { defaultValue: "工具调用" })}
-      </Tag>
-    );
-  }
-
   const rawTaskId = normalizeTaskId(step.task_id);
   if (rawTaskId == null) return null;
 
-  if (rawTaskId === 0) {
-    return (
-      <Tag color="blue">
-        {t("planCard.stepTypeVla", { defaultValue: "飞行动作" })}
-      </Tag>
-    );
-  }
   if (rawTaskId === 1) {
     return <Tag color="geekblue">{t("planCard.stepTypeTracking", { defaultValue: "跟踪动作" })}</Tag>;
   }
@@ -375,13 +354,6 @@ function renderStepTaskTag(
     return (
       <Tag color="blue">
         {t("planCard.stepTypeNavigation", { defaultValue: "智能导航" })}
-      </Tag>
-    );
-  }
-  if (rawTaskId === 3) {
-    return (
-      <Tag color="blue">
-        {t("planCard.stepTypeLegacyNavigation", { defaultValue: "GPS导航" })}
       </Tag>
     );
   }
@@ -490,11 +462,6 @@ function buildToolStepDetails(
   return "";
 }
 
-function looksLikeNavigationPrompt(value: string) {
-  const normalized = value.trim();
-  return normalized.startsWith("[") && normalized.includes("\"position\"");
-}
-
 function normalizeTaskId(value?: number | string | null) {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -508,8 +475,8 @@ function normalizeTaskId(value?: number | string | null) {
 }
 
 function buildSmartNavigationDisplayTitle(
-  currentStep?: PlanStep,
-  previousStep?: PlanStep,
+  currentStep?: StepLike,
+  previousStep?: StepLike,
 ) {
   const destination = String(previousStep?.tool_input?.["destination"] || "").trim();
   if (destination) {
@@ -517,7 +484,7 @@ function buildSmartNavigationDisplayTitle(
   }
 
   const rawTitle = String(currentStep?.title || "").trim();
-  if (!rawTitle || rawTitle === "智能导航" || rawTitle === "GPS导航") {
+  if (!rawTitle || rawTitle === "智能导航") {
     return "前往目标地点";
   }
 
@@ -548,13 +515,8 @@ function normalizeStepForDisplay(step: StepLike, t: ReturnType<typeof useTransla
     ...(parsedFromString?.toolInput || {}),
     ...explicitToolInput,
   };
-  const hasNavigationPayload = looksLikeNavigationPrompt(rawString);
   const normalizedToolName = toolName.toLowerCase();
   const isMapSearchTool = MAP_SEARCH_TOOL_NAMES.has(normalizedToolName);
-  const isSmartNavigationTitle =
-    rawTitle === "智能导航" || rawTitle === "GPS导航";
-  const defaultNavigationTaskId = rawTaskId ?? 7;
-  const defaultNavigationTitle = rawTaskId === 3 ? "GPS导航" : "智能导航";
 
   const normalizedTaskId = toolName
     ? (
@@ -564,15 +526,13 @@ function normalizeStepForDisplay(step: StepLike, t: ReturnType<typeof useTransla
             ? (rawTaskId ?? 6)
             : (rawTaskId ?? 5)
       )
-    : (hasNavigationPayload || isSmartNavigationTitle ? defaultNavigationTaskId : rawTaskId ?? 0);
+    : (rawTaskId ?? (rawTitle === "智能导航" ? 7 : 0));
   const normalizedTitle =
     rawTitle && !isRawToolDirectiveText(rawTitle)
       ? rawTitle
-    : hasNavigationPayload
-        ? defaultNavigationTitle
       : rawString && !isRawToolDirectiveText(rawString) && (!toolName || rawString.toLowerCase() !== toolName.toLowerCase())
         ? rawString
-      : toolName
+        : toolName
           ? buildToolStepTitle(toolName, toolInput, t)
           : rawTitle || rawString;
   const normalizedString = toolName
@@ -593,62 +553,25 @@ function normalizeStepForDisplay(step: StepLike, t: ReturnType<typeof useTransla
 
 function buildRenderedSteps(
   planSteps: PlanStep[],
-  liveSteps: FlightTaskStep[],
+  liveSteps: FlightTaskStep[] | undefined,
   t: ReturnType<typeof useTranslation>["t"],
 ): RenderedPlanStep[] {
-  const total = Math.max(planSteps.length, liveSteps.length);
-  return Array.from({ length: total }, (_, index) => {
-    const planStep = planSteps[index];
-    const liveStep = liveSteps[index];
-    const previousPlanStep = index > 0 ? planSteps[index - 1] : undefined;
-    const followsMapSearch =
-      MAP_SEARCH_TOOL_NAMES.has(
-        (previousPlanStep?.tool_name || "").trim().toLowerCase(),
-      ) &&
-      !liveStep?.tool_name &&
-      !(planStep?.tool_name || "").trim();
-    const normalizedStep = normalizeStepForDisplay({
-      title: liveStep?.title || planStep?.title,
-      details: planStep?.details || null,
-      task_id: liveStep?.task_id ?? planStep?.task_id,
-      string: liveStep?.string || planStep?.string,
-      tool_name: liveStep?.tool_name || planStep?.tool_name,
-      tool_input:
-        (liveStep?.tool_input as Record<string, unknown> | null | undefined) ||
-        planStep?.tool_input ||
-        null,
-      }, t);
-    if (followsMapSearch) {
-      if (
-        !normalizedStep.title
-        || normalizedStep.title === "智能导航"
-        || normalizedStep.title === "GPS导航"
-      ) {
-        normalizedStep.title = buildSmartNavigationDisplayTitle(planStep, previousPlanStep);
+  // Replanning can replace or reorder the entire remaining sequence.
+  const steps = liveSteps ?? planSteps;
+  return steps.map((step, index) => {
+    const normalizedStep = normalizeStepForDisplay(step, t);
+    const previousStep = steps[index - 1];
+    if (
+      MAP_SEARCH_TOOL_NAMES.has((previousStep?.tool_name || "").trim().toLowerCase()) &&
+      !normalizedStep.tool_name
+    ) {
+      if (!normalizedStep.title || normalizedStep.title === "智能导航") {
+        normalizedStep.title = buildSmartNavigationDisplayTitle(step, previousStep);
       }
-      normalizedStep.task_id =
-        normalizeTaskId(liveStep?.task_id ?? planStep?.task_id ?? null) ?? 7;
+      normalizedStep.task_id = normalizeTaskId(step.task_id) ?? 7;
     }
-    return {
-      ...normalizedStep,
-      liveStep,
-    };
-  }).filter((step) => !!step.title);
-}
-
-function buildSyntheticCompletedSteps(planSteps: PlanStep[]): FlightTaskStep[] {
-  return planSteps.map((step, index) => ({
-    id: `archived-step-${index}`,
-    task_id: normalizeTaskId(step.task_id ?? 0) ?? 0,
-    string: (step.string || step.title || "").trim(),
-    title: (step.title || step.string || "").trim(),
-    tool_name: step.tool_name || null,
-    tool_input: step.tool_input || {},
-    status: "done" as const,
-    detail: null,
-    started_at: null,
-    finished_at: null,
-  }));
+    return { ...normalizedStep, liveStep: liveSteps?.[index] };
+  });
 }
 
 function normalizeWhitespace(value: string) {
@@ -995,8 +918,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
   const [activeChatId, setActiveChatId] = useState<string | null>(
     () => window.currentChatId || null,
   );
-  const [flightSession, setFlightSession] = useState<FlightSession | null>(null);
-  const [supersededByAutoReplan, setSupersededByAutoReplan] = useState(false);
+  const [chatSession, setChatSession] = useState<FlightSession | null>(null);
   const [stopLoading, setStopLoading] = useState(false);
   const previousStepStatusesRef = useRef<Map<string, FlightTaskStep["status"]>>(
     new Map(),
@@ -1006,6 +928,11 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
   const wingmanEventTimersRef = useRef<number[]>([]);
 
   const plan = useMemo(() => parsePlanPayload(props.data), [props.data]);
+  const flightSession =
+    plan?.approval_request_id &&
+    chatSession?.plan_approval_request_id === plan.approval_request_id
+      ? chatSession
+      : null;
   const approvalStatus = useMemo(() => getApprovalStatus(props.data), [props.data]);
   const showFlightLogDebugDetail = useMemo(() => shouldShowFlightLogDebugDetail(), []);
 
@@ -1029,49 +956,23 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
     let mounted = true;
     let timer: ReturnType<typeof setInterval> | null = null;
 
-    const approvalRequestId = plan?.approval_request_id;
-
-    if (!approvalRequestId) {
-      setSupersededByAutoReplan(false);
-      setFlightSession(null);
+    if (!plan?.approval_request_id) {
+      setChatSession(null);
       return undefined;
     }
 
     const tick = async () => {
       const chatId = activeChatId || window.currentChatId || null;
       if (!chatId) {
-        if (mounted) {
-          setSupersededByAutoReplan(false);
-          setFlightSession(null);
-        }
+        if (mounted) setChatSession(null);
         return;
       }
 
       try {
         const current = await api.getChatFlightSession(chatId);
-        if (!mounted) return;
-        if (
-          current &&
-          current.plan_approval_request_id === approvalRequestId
-        ) {
-          setFlightSession(current);
-          setSupersededByAutoReplan(false);
-          return;
-        }
-        const replacedByNewPlan = Boolean(
-          current &&
-          approvalStatus === "confirmed" &&
-          current.plan_approval_request_id &&
-          current.plan_approval_request_id !== approvalRequestId &&
-          (current.auto_replan_count || 0) > 0,
-        );
-        setSupersededByAutoReplan(replacedByNewPlan);
-        setFlightSession(null);
+        if (mounted) setChatSession(current);
       } catch {
-        if (mounted) {
-          setSupersededByAutoReplan(false);
-          setFlightSession(null);
-        }
+        if (mounted) setChatSession(null);
       }
     };
 
@@ -1111,9 +1012,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
       return undefined;
     }
 
-    const liveSteps =
-      flightSession?.steps ??
-      (supersededByAutoReplan ? buildSyntheticCompletedSteps(plan.steps) : []);
+    const liveSteps = flightSession?.steps ?? [];
     const previousStatuses = previousStepStatusesRef.current;
     const hasPreviousSnapshot = previousStatuses.size > 0;
     const nextStatuses = new Map<string, FlightTaskStep["status"]>();
@@ -1164,10 +1063,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
     const allDone =
       liveSteps.length > 0 &&
       liveSteps.every((step) => step.status === "done") &&
-      (
-        flightSession?.status === "finished" ||
-        supersededByAutoReplan
-      );
+      flightSession?.status === "finished";
 
     if (allDone) {
       if (wingmanHomePlanRef.current !== planId) {
@@ -1189,14 +1085,12 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
     }
 
     return undefined;
-  }, [flightSession, plan, supersededByAutoReplan]);
+  }, [flightSession, plan]);
 
   if (!plan) return null;
 
-  const liveSteps =
-    flightSession?.steps ??
-    (supersededByAutoReplan ? buildSyntheticCompletedSteps(plan.steps) : []);
-  const renderedSteps = buildRenderedSteps(plan.steps, liveSteps, t);
+  const liveSteps = flightSession?.steps ?? [];
+  const renderedSteps = buildRenderedSteps(plan.steps, flightSession?.steps, t);
   const finishedSteps = liveSteps.filter((step) => step.status === "done").length;
   const runningStep = liveSteps.find((step) => step.status === "running");
   const currentStep =
@@ -1204,11 +1098,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
     (typeof flightSession?.current_step_index === "number"
       ? liveSteps[flightSession.current_step_index] ?? null
       : null);
-  const totalSteps = renderedSteps.length || plan.steps.length;
-  const effectiveSessionStatus =
-    flightSession?.status ?? (supersededByAutoReplan ? "finished" : null);
-  const effectiveAutoAdvance = flightSession?.auto_advance ?? true;
-  const effectiveAutoReplanCount = flightSession?.auto_replan_count ?? 0;
+  const effectiveSessionStatus = flightSession?.status;
   const statusTag =
     effectiveSessionStatus === "finished" ? (
       <Tag color="success">{t("planCard.completed", { defaultValue: "执行完成" })}</Tag>
@@ -1239,7 +1129,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
     setStopLoading(true);
     try {
       const next = await api.cancelChatFlightSession(chatId);
-      setFlightSession(next);
+      setChatSession(next);
       const executing = next.status === "executing";
       window.currentPlanExecuting = executing;
       window.dispatchEvent(
@@ -1284,7 +1174,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
         {statusTag}
       </div>
 
-      {flightSession || supersededByAutoReplan ? (
+      {flightSession ? (
         <div className={styles.statusPanel}>
           <div className={styles.statusPanelTop}>
             <Typography.Text className={styles.sectionTitle}>
@@ -1296,11 +1186,11 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
                   {t("planCard.progress", {
                     defaultValue: "进度 {{done}}/{{total}}",
                     done: finishedSteps,
-                    total: totalSteps,
+                    total: liveSteps.length,
                   })}
                 </span>
                 <span className={styles.statusChip}>
-                  {effectiveAutoAdvance
+                  {flightSession.auto_advance
                     ? t("planCard.autoAdvanceOn", {
                         defaultValue: "自动推进：开",
                       })
@@ -1308,11 +1198,11 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
                         defaultValue: "自动推进：关",
                       })}
                 </span>
-                {effectiveAutoReplanCount > 0 ? (
+                {flightSession.auto_replan_count > 0 ? (
                   <span className={styles.statusChip}>
                     {t("planCard.autoReplanCount", {
                       defaultValue: "自动续规划：{{count}}次",
-                      count: effectiveAutoReplanCount,
+                      count: flightSession.auto_replan_count,
                     })}
                   </span>
                 ) : null}
@@ -1351,12 +1241,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
             </div>
           </div>
           <Typography.Text className={styles.statusHint}>
-            {flightSession
-              ? getSessionStatusHint(t, flightSession)
-              : t("planCard.replannedDetail", {
-                  defaultValue:
-                    "该阶段已执行完成，后续步骤已交由自动续规划生成的新计划继续执行。",
-                })}
+            {getSessionStatusHint(t, flightSession)}
           </Typography.Text>
         </div>
       ) : null}
@@ -1388,7 +1273,7 @@ export default function ExecutionPlanCard(props: { data: ExecutionPlanCardData }
               );
             return (
               <li
-                key={`${step.title}-${index}`}
+                key={liveStep?.id ?? `${step.title}-${index}`}
                 data-copaw-plan-id={plan.approval_request_id || ""}
                 data-copaw-plan-step-index={index}
                 className={`${styles.stepItem} ${getStepStatusClassName(

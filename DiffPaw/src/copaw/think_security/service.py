@@ -13,14 +13,12 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_MODEL = "qwen3.6-flash"
 _DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-_VALID_NAVIGATION_MODES = {"indoor", "outdoor"}
 
 def _get_security_md_path(language: str = "zh") -> Path:
     """Get the path to SECURITY.md based on language."""
     current_file = Path(__file__).resolve()
     agents_dir = current_file.parents[1] / "agents" / "md_files" / language
-    security_md = agents_dir / "SECURITY.md"
-    return security_md
+    return agents_dir / "drone" / "SECURITY.md"
 
 def _load_security_context(language: str = "zh") -> str:
     """Load security and planning context from SECURITY.md."""
@@ -34,28 +32,6 @@ def _load_security_context(language: str = "zh") -> str:
     except Exception:
         logger.debug(f"Failed to load SECURITY.md from {security_md_path}", exc_info=True)
         return ""
-
-
-def _normalize_navigation_mode(navigation_mode: str | None) -> str:
-    normalized = str(navigation_mode or "").strip().lower()
-    if normalized in _VALID_NAVIGATION_MODES:
-        return normalized
-    return "indoor"
-
-
-def _build_planning_context(
-    language: str = "zh",
-    navigation_mode: str | None = "indoor",
-) -> str:
-    planning_context = _load_security_context(language).rstrip()
-    navigate_mode = _normalize_navigation_mode(navigation_mode)
-    navigation_context = (
-        f"当前 WebUI 导航节点选择：navigate_mode={navigate_mode}\n"
-        "规划导航动作时必须参考该值：indoor 表示室内导航，outdoor 表示户外导航。"
-    )
-    if planning_context:
-        return f"{planning_context}\n\n{navigation_context}"
-    return navigation_context
 
 
 def _get_dashscope_api_key() -> str:
@@ -73,11 +49,10 @@ def _get_dashscope_api_key() -> str:
 def _build_messages_from_planning_prompt(
     user_query: str,
     language: str = "zh",
-    navigation_mode: str | None = "indoor",
 ) -> list[dict[str, str]]:
     clean_query = user_query.strip()
 
-    planning_context = _build_planning_context(language, navigation_mode)
+    planning_context = _load_security_context(language).rstrip()
 
     if language == "en":
         system_prompt = (
@@ -104,7 +79,6 @@ async def generate_safe_reasoning_from_planning_prompt(
     *,
     preview_callback: Any = None,
     language: str = "zh",
-    navigation_mode: str | None = "indoor",
     request_id: str | None = None,
 ) -> None:
     """Generate safe reasoning directly from planning prompt and stream it."""
@@ -130,7 +104,6 @@ async def generate_safe_reasoning_from_planning_prompt(
             messages=_build_messages_from_planning_prompt(
                 user_query,
                 language=language,
-                navigation_mode=navigation_mode,
             ),
             stream=True,
             max_tokens=512,

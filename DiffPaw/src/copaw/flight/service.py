@@ -22,7 +22,6 @@ from ..agents.tools import (
     analyze_current_camera_stream,
     capture_ros_mission_stream,
     get_weather,
-    amap_navigation,
     summary_video_stream,
     vision_analyze_stream,
 )
@@ -38,7 +37,6 @@ from .models import (
     FlightStatusEvent,
     FlightTaskEnvelope,
     FlightTaskStep,
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
     START_VIDEO_OBSERVATION_TOOL_NAME,
     VQA_FLIGHT_TASK_ID,
     is_hover_command_text,
@@ -46,7 +44,11 @@ from .models import (
     utc_now_iso,
 )
 from .ros_bridge import FlightRosBridge
-from .exec_tools import EXEC_ANSWER_TOOL_NAME, is_exec_dispatchable_tool
+from .exec_tools import (
+    EXEC_ANSWER_TOOL_NAME,
+    is_exec_dispatchable_tool,
+    validate_exec_tool_call,
+)
 from ..vision import VisionEvent, VisionService, is_background_vision_step
 
 logger = logging.getLogger(__name__)
@@ -99,11 +101,8 @@ class FlightService:
         self._lock = asyncio.Lock()
         self._sessions_by_chat: dict[str, FlightSession] = {}
         self._chat_id_by_session: dict[str, str] = {}
+        self._published_exec_step_by_chat: dict[str, tuple[str, str]] = {}
         self._manual_recordings_by_chat: dict[str, dict[str, object]] = {}
-        self._published_navigation_paths_by_chat: dict[str, dict[str, object]] = {}
-        self._pending_plan_navigation_paths_by_chat: dict[str, dict[str, object]] = {}
-        self._pending_pre_navigation_route_advances_by_chat: dict[str, dict[str, object]] = {}
-        self._static_map_cache_by_chat: dict[str, dict[str, object]] = {}  # 静态地图URL缓存
         self._ros_bridge = FlightRosBridge(self.handle_status_event_threadsafe)
         self._vision_service = VisionService(self.handle_vision_event_threadsafe)
         self._toolkit = Toolkit()
@@ -128,7 +127,6 @@ class FlightService:
             func_name="summary_video",
         )
         self._toolkit.register_tool_function(get_weather)
-        self._toolkit.register_tool_function(amap_navigation)
 
     async def start(self, chat_manager: ChatManager) -> None:
         """Start the flight service, ROS bridge, and parallel vision runtime."""
@@ -149,41 +147,10 @@ class FlightService:
         return info
 
     async def get_media_panel_snapshot(self, chat_id: str) -> dict[str, object]:
-        """Return GPS/history/path data used by the WebUI media panel."""
-        from ..rtk import get_rtk_subscriber
-
-        subscriber = get_rtk_subscriber()
-        current_gps = subscriber.get_current_snapshot()
-        gps_history = subscriber.get_history_snapshot()
-        history_mode = self._get_media_panel_history_mode()
-        session = await self.get_session(chat_id)
-        navigation_payload = self._extract_media_panel_navigation_payload(chat_id, session)
-        # logger.info(f"navigation_payload: {navigation_payload}")
-
-        video_payload = await self.get_manual_recording_snapshot(chat_id)
-
-        # 生成高德静态地图URL
-        static_map_url = None
-        if self._is_amap_static_map_enabled():
-            static_map_url = self._get_or_generate_static_map_url(
-                chat_id=chat_id,
-                current_gps=current_gps,
-                navigation_payload=navigation_payload,
-            )
-
+        """Return the media panel switch and chat-scoped recording state."""
         return {
             "panel_enabled": self._is_media_panel_enabled(),
-            "coord_system": self._get_media_panel_coord_system(),
-            "gps": {
-                "current": current_gps,
-                "history": gps_history,
-                "history_mode": history_mode,
-                "initialized": subscriber.is_initialized(),
-                "topic": subscriber.topic_name,
-            },
-            "navigation": navigation_payload,
-            "video": video_payload,
-            "static_map_url": static_map_url,
+            "video": await self.get_manual_recording_snapshot(chat_id),
         }
 
     @staticmethod
@@ -381,541 +348,6 @@ class FlightService:
             f"演示模式：当前未连接实时相机画面，"
             f"已跳过“{title}”的视觉分析。"
         )
-    
-    @staticmethod
-    def _get_media_panel_history_mode() -> str:
-        raw = os.environ.get("MEDIA_PANEL_HISTORY_MODE", "live_only").strip().lower()
-        if raw in {"live_only", "live", "new_only", "after_init"}:
-            return "live_only"
-        return "full"
-
-    @staticmethod
-    def _get_media_panel_coord_system() -> str:
-        try:
-            config = load_config()
-            nav_cfg = getattr(getattr(config, "tools", None), "amap_navigation", None)
-            coord_system = getattr(nav_cfg, "origin_coord_system", None)
-            if isinstance(coord_system, str) and coord_system.strip():
-                return coord_system.strip().lower()
-        except Exception:  # pylint: disable=broad-except
-            logger.debug("Failed to read media panel coord system from config", exc_info=True)
-        return "gcj02"
-
-    @staticmethod
-    def _is_amap_static_map_enabled() -> bool:
-        """检查是否启用高德静态地图。"""
-        # 优先从环境变量读取
-        raw = os.environ.get("USE_AMAP_STATIC_MAP", "").strip().lower()
-        if raw in {"true", "1", "yes"}:
-            return True
-        if raw in {"false", "0", "no"}:
-            return False
-
-        # 回退到配置文件
-        try:
-            from ..config.utils import load_config
-            config = load_config()
-            amap_nav = getattr(config.tools, "amap_navigation", None)
-            if amap_nav is not None:
-                return bool(getattr(amap_nav, "use_static_map", False))
-        except Exception:
-            pass
-
-        return False
-
-    @staticmethod
-    def _get_amap_key() -> str:
-        """获取高德地图API Key。"""
-        from ..agents.tools.amap_navigation import _get_amap_key
-        return _get_amap_key()
-
-    def _get_or_generate_static_map_url(
-        self,
-        chat_id: str,
-        current_gps: dict | None,
-        navigation_payload: dict,
-    ) -> str | None:
-        """获取或生成静态地图URL，只在首次初始化时生成一次。
-
-        Args:
-            chat_id: 聊天ID
-            current_gps: 当前GPS位置
-            navigation_payload: 导航路径数据（用于确定中心点）
-
-        Returns:
-            静态地图URL，如果无法生成则返回None
-        """
-        # 检查缓存，如果已有缓存直接返回
-        cached = self._static_map_cache_by_chat.get(chat_id)
-        if cached and isinstance(cached, dict):
-            cached_url = cached.get("url")
-            if cached_url:
-                logger.debug(f"使用缓存的静态地图URL: chat_id={chat_id}")
-                return cached_url
-
-        # 首次生成静态地图URL
-        logger.info(f"首次生成静态地图URL: chat_id={chat_id}")
-
-        # 获取GPS历史（用于确定中心点）
-        from ..rtk import get_rtk_subscriber
-        subscriber = get_rtk_subscriber()
-        gps_history = subscriber.get_history_snapshot()
-
-        static_map_url = self._build_amap_static_map_url(
-            current_gps=current_gps,
-            gps_history=gps_history,
-            navigation_payload=navigation_payload,
-        )
-
-        # 缓存URL（后续不再更新）
-        if static_map_url:
-            self._static_map_cache_by_chat[chat_id] = {
-                "url": static_map_url,
-            }
-
-        return static_map_url
-
-    def _build_amap_static_map_url(
-        self,
-        current_gps: dict | None,
-        gps_history: list,
-        navigation_payload: dict,
-    ) -> str | None:
-        """生成高德静态地图URL（仅底图+当前位置标记）。
-
-        静态地图只显示底图和当前位置标记，历史轨迹和规划路径由前端在地图上层叠加绘制。
-
-        Args:
-            current_gps: 当前GPS位置
-            gps_history: GPS历史轨迹（用于确定中心点）
-            navigation_payload: 导航路径数据（用于确定中心点）
-
-        Returns:
-            静态地图URL，如果无法生成则返回None
-        """
-        try:
-            amap_key = self._get_amap_key()
-            if not amap_key:
-                logger.warning("未配置AMAP_KEY，无法生成静态地图")
-                return None
-
-            # 确定地图中心点
-            center_lng, center_lat = None, None
-
-            # 优先使用当前位置作为中心点
-            if current_gps and isinstance(current_gps, dict):
-                lng = current_gps.get("lng")
-                lat = current_gps.get("lat")
-                if lng is not None and lat is not None:
-                    center_lng, center_lat = lng, lat
-
-            # 如果没有当前位置，使用历史轨迹的最后一个点
-            if center_lng is None and gps_history and isinstance(gps_history, list):
-                for point in reversed(gps_history):
-                    if isinstance(point, dict):
-                        lng = point.get("lng")
-                        lat = point.get("lat")
-                        if lng is not None and lat is not None:
-                            center_lng, center_lat = lng, lat
-                            break
-
-            # 如果还是没有中心点，使用导航起点
-            if center_lng is None and navigation_payload:
-                origin = navigation_payload.get("origin")
-                if origin and isinstance(origin, dict):
-                    lng = origin.get("lng")
-                    lat = origin.get("lat")
-                    if lng is not None and lat is not None:
-                        center_lng, center_lat = lng, lat
-
-            # 如果仍然没有中心点，无法生成地图
-            if center_lng is None or center_lat is None:
-                logger.debug("无法确定地图中心点，跳过静态地图生成")
-                return None
-
-            # 构建URL参数（仅包含底图和当前位置标记）
-            import urllib.parse
-            params = {
-                "location": f"{center_lat},{center_lng}",
-                "zoom": "16",  # 默认缩放级别
-                "size": "600*600",  # 正方形地图，适配悬浮面板
-                "key": amap_key,
-            }
-
-            # 添加当前位置标记（红色A标记）
-            if current_gps and isinstance(current_gps, dict):
-                lng = current_gps.get("lng")
-                lat = current_gps.get("lat")
-                if lng is not None and lat is not None:
-                    params["markers"] = f"mid,0xFF0000,A:{lat},{lng}"
-
-            # 生成URL
-            base_url = "https://restapi.amap.com/v3/staticmap"
-            url = f"{base_url}?{urllib.parse.urlencode(params)}"
-            logger.info(f"parm:{params}, 生成静态地图URL: {url}")
-            return url
-
-        except Exception as e:
-            logger.error(f"生成静态地图URL失败: {e}", exc_info=True)
-            return None
-
-    def _extract_media_panel_navigation_payload(
-        self,
-        chat_id: str,
-        session: FlightSession | None,
-    ) -> dict[str, object]:
-        empty_payload = {
-            "active": False,
-            "planned_path": [],
-            "origin": None,
-            "segments": [],
-            "grid_size_m": 10.0,
-        }
-        pending_cache = self._pending_plan_navigation_paths_by_chat.get(chat_id)
-
-        pending_preview = self._build_media_panel_navigation_payload_from_cache(pending_cache)
-        if session is None:
-            return pending_preview or empty_payload
-
-        if session.status in {"finished", "failed", "cancelled"}:
-            for step in reversed(session.steps):
-                if step.task_id not in (3, 7):
-                    continue
-                published = self._published_navigation_paths_by_chat.get(chat_id)
-
-                if (
-                    isinstance(published, dict)
-                    and published.get("session_id") == session.id
-                    and published.get("step_id") == step.id
-                ):
-                    published_payload = self._build_media_panel_navigation_payload_from_cache(
-                        published,
-                    )
-                    if published_payload is not None:
-                        return published_payload
-                break
-            return pending_preview or empty_payload
-
-        for step in session.steps:
-            if step.task_id not in (3, 7) or step.status not in {"pending", "running", "done"}:
-                continue
-            logger.info(f"DEBUG: Processing navigation step: step_id={step.id}, status={step.status}, task_id={step.task_id}")
-            published = self._published_navigation_paths_by_chat.get(chat_id)
-
-            if (
-                isinstance(published, dict)
-                and published.get("session_id") == session.id
-                and published.get("step_id") == step.id
-            ):
-                logger.info(f"DEBUG: Cache match check: session_id match={published.get('session_id') == session.id}, step_id match={published.get('step_id') == step.id}")
-                published_payload = self._build_media_panel_navigation_payload_from_cache(
-                    published,
-                )
-                if published_payload is not None:
-                    return published_payload
-
-            print(f"string: {step.string}")
-            points = self._parse_navigation_points(step.string)
-            segments = self._parse_navigation_segments(step.string)
-
-            if points or segments:
-                origin = None
-                if points and len(points) > 0:
-                    first_point = points[0]
-                    if isinstance(first_point, dict):
-                        origin = {
-                            "lng": first_point.get("lng"),
-                            "lat": first_point.get("lat"),
-                        }
-                result = {
-                    "active": True,
-                    "planned_path": points,
-                    "origin": origin,
-                    "segments": segments,
-                    "grid_size_m": 10.0,
-                }
-                print(f"[MediaPanel] Returning navigation payload: origin={origin}")
-                return result
-
-        return pending_preview or empty_payload
-
-    @staticmethod
-    def _build_media_panel_navigation_payload_from_cache(
-        cached: dict[str, object] | None,
-    ) -> dict[str, object] | None:
-        if not isinstance(cached, dict):
-            return None
-        points = cached.get("path")
-        if not isinstance(points, list) or not points:
-            return None
-        segments = cached.get("segments")
-        origin = cached.get("origin")
-        return {
-            "active": True,
-            "planned_path": [
-                dict(item) for item in points if isinstance(item, dict)
-            ],
-            "origin": dict(origin) if isinstance(origin, dict) else None,
-            "segments": [
-                dict(item) for item in segments if isinstance(item, dict)
-            ] if isinstance(segments, list) else [],
-            "grid_size_m": 10.0,
-            "source": str(cached.get("source") or "navigation"),
-        }
-
-    def clear_pending_plan_navigation_preview(self, chat_id: str) -> None:
-        self._pending_plan_navigation_paths_by_chat.pop(chat_id, None)
-        self._static_map_cache_by_chat.pop(chat_id, None)
-
-    async def prepare_pending_plan_navigation_preview(
-        self,
-        *,
-        chat_id: str,
-        pending_plan: object,
-        navigation_mode: str = "indoor",
-    ) -> dict[str, object] | None:
-        """Resolve an outdoor pending-plan navigation step for the GPS panel."""
-        if navigation_mode != "outdoor":
-            self.clear_pending_plan_navigation_preview(chat_id)
-            return None
-
-        plan = getattr(pending_plan, "plan", None)
-        steps = getattr(plan, "steps", None) or []
-        approval_request_id = str(
-            getattr(pending_plan, "approval_request_id", "") or "",
-        )
-
-        for candidate in steps:
-            try:
-                task_id = int(getattr(candidate, "task_id", DEFAULT_FLIGHT_TASK_ID))
-            except (TypeError, ValueError):
-                task_id = DEFAULT_FLIGHT_TASK_ID
-            if task_id != OUTDOOR_NAVIGATION_FLIGHT_TASK_ID:
-                continue
-
-            prompt = str(
-                getattr(candidate, "string", "")
-                or getattr(candidate, "title", "")
-                or "",
-            ).strip()
-            destination = str(getattr(candidate, "destination", "") or "").strip()
-            if not prompt:
-                prompt = destination
-            if not prompt:
-                continue
-
-            preview_step = FlightTaskStep(
-                task_id=OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
-                string=prompt,
-                title=str(getattr(candidate, "title", "") or "").strip() or None,
-                destination=destination or None,
-            )
-            resolved_step = await self._resolve_outdoor_navigation_step(
-                chat_id,
-                approval_request_id or "pending_plan",
-                preview_step,
-            )
-            path = self._parse_navigation_points(resolved_step.string)
-            if not path:
-                continue
-
-            from ..rtk import get_rtk_subscriber
-
-            segments = self._parse_navigation_segments(resolved_step.string)
-            current_snapshot = get_rtk_subscriber().get_current_snapshot()
-            cached = {
-                "source": "pending_plan",
-                "approval_request_id": approval_request_id,
-                "step_id": preview_step.id,
-                "path": [dict(item) for item in path],
-                "segments": [dict(item) for item in segments],
-                "origin": (
-                    dict(current_snapshot)
-                    if isinstance(current_snapshot, dict)
-                    else None
-                ),
-            }
-            self._pending_plan_navigation_paths_by_chat[chat_id] = cached
-            self._static_map_cache_by_chat.pop(chat_id, None)
-            logger.info(
-                "Prepared pending outdoor navigation preview: chat_id=%s approval_request_id=%s points=%s",
-                chat_id,
-                approval_request_id,
-                len(path),
-            )
-            return self._build_media_panel_navigation_payload_from_cache(cached)
-
-        self.clear_pending_plan_navigation_preview(chat_id)
-        return None
-
-    def _remember_published_navigation_path(
-        self,
-        *,
-        chat_id: str,
-        session_id: str,
-        step: FlightTaskStep,
-    ) -> None:
-        from ..rtk import get_rtk_subscriber
-
-        if step.task_id not in (3, 7):
-            return
-        path = self._parse_navigation_points(step.string)
-        segments = self._parse_navigation_segments(step.string)
-        current_snapshot = get_rtk_subscriber().get_current_snapshot()
-        if not path:
-            path = []
-        self._published_navigation_paths_by_chat[chat_id] = {
-            "session_id": session_id,
-            "step_id": step.id,
-            "path": [dict(item) for item in path],
-            "segments": [dict(item) for item in segments],
-            "origin": dict(current_snapshot) if isinstance(current_snapshot, dict) else None,
-        }
-
-    def _clear_published_navigation_path(
-        self,
-        *,
-        chat_id: str,
-        session_id: str | None = None,
-        step_id: str | None = None,
-    ) -> None:
-        cached = self._published_navigation_paths_by_chat.get(chat_id)
-        if not isinstance(cached, dict):
-            return
-        if session_id is not None and cached.get("session_id") != session_id:
-            return
-        if step_id is not None and cached.get("step_id") != step_id:
-            return
-        self._published_navigation_paths_by_chat.pop(chat_id, None)
-        # 同时清除静态地图缓存
-        self._static_map_cache_by_chat.pop(chat_id, None)
-
-    def _clear_pending_pre_navigation_route_advance(
-        self,
-        *,
-        chat_id: str,
-        session_id: str | None = None,
-        step_id: str | None = None,
-    ) -> None:
-        cached = self._pending_pre_navigation_route_advances_by_chat.get(chat_id)
-        if not isinstance(cached, dict):
-            return
-        if session_id is not None and cached.get("session_id") != session_id:
-            return
-        if step_id is not None and cached.get("step_id") != step_id:
-            return
-        self._pending_pre_navigation_route_advances_by_chat.pop(chat_id, None)
-
-    def _advance_pre_navigation_route_after_publish(
-        self,
-        *,
-        chat_id: str,
-        session_id: str,
-        step: FlightTaskStep,
-    ) -> None:
-        if step.task_id != 7:
-            return
-        cached = self._pending_pre_navigation_route_advances_by_chat.get(chat_id)
-        if not isinstance(cached, dict):
-            return
-        if cached.get("session_id") != session_id or cached.get("step_id") != step.id:
-            return
-
-        try:
-            from ..agents.tools.pre_navigation import mark_pre_navigation_route_published
-
-            mark_pre_navigation_route_published(
-                route_index=int(cached["route_index"]),
-                file_path=(
-                    str(cached["route_file"])
-                    if cached.get("route_file") is not None
-                    else None
-                ),
-            )
-        except Exception:  # pylint: disable=broad-except
-            logger.exception(
-                "Failed to advance pre-navigation route after publish: chat=%s session=%s step=%s",
-                chat_id,
-                session_id,
-                step.id,
-            )
-        finally:
-            self._clear_pending_pre_navigation_route_advance(
-                chat_id=chat_id,
-                session_id=session_id,
-                step_id=step.id,
-            )
-
-    def _parse_navigation_points(
-        self,
-        payload: str | None,
-    ) -> list[dict[str, float]]:
-        parsed = self._try_parse_navigation_result(str(payload or ""))
-        if isinstance(parsed, dict):
-            route = parsed.get("route")
-            if isinstance(route, dict):
-                route_points = self._normalize_navigation_points(route.get("points"))
-                if route_points:
-                    return route_points
-                route_waypoints = self._normalize_navigation_points(route.get("waypoints"))
-                if route_waypoints:
-                    return route_waypoints
-            parsed = parsed.get("waypoints")
-        return self._normalize_navigation_points(parsed)
-
-    @staticmethod
-    def _normalize_navigation_points(
-        parsed: object,
-    ) -> list[dict[str, float]]:
-        if not isinstance(parsed, list):
-            return []
-        points: list[dict[str, float]] = []
-        for item in parsed:
-            try:
-                if isinstance(item, (list, tuple)) and len(item) >= 2:
-                    lng = float(item[0])
-                    lat = float(item[1])
-                elif isinstance(item, dict):
-                    position = item.get("position")
-                    if isinstance(position, (list, tuple)) and len(position) >= 2:
-                        lng = float(position[0])
-                        lat = float(position[1])
-                    else:
-                        lng = float(item.get("lng"))
-                        lat = float(item.get("lat"))
-                else:
-                    continue
-            except (TypeError, ValueError):
-                continue
-            points.append({"lng": lng, "lat": lat})
-        return points
-
-    def _parse_navigation_segments(
-        self,
-        payload: str | None,
-    ) -> list[dict[str, float]]:
-        parsed = self._try_parse_navigation_result(str(payload or ""))
-        if isinstance(parsed, dict):
-            parsed = parsed.get("waypoints")
-        if not isinstance(parsed, list):
-            return []
-
-        segments: list[dict[str, float]] = []
-        for item in parsed:
-            if not isinstance(item, dict):
-                continue
-            try:
-                bearing_deg = float(item.get("bearing"))
-                distance_m = float(item.get("distance"))
-            except (TypeError, ValueError):
-                continue
-            segments.append(
-                {
-                    "bearing_deg": bearing_deg,
-                    "distance_m": distance_m,
-                }
-            )
-        return segments
 
     async def create_session(
         self,
@@ -928,7 +360,6 @@ class FlightService:
         steps: list[FlightTaskStep],
         auto_advance: bool = True,
         language: str = "zh",
-        navigation_mode: str = "indoor",
     ) -> FlightSession:
         """Create or replace the active flight session for a chat."""
         session = FlightSession(
@@ -940,7 +371,6 @@ class FlightService:
             steps=[step.model_copy(deep=True) for step in steps],
             auto_advance=auto_advance,
             language=language,
-            navigation_mode=navigation_mode,
         )
 
         async with self._lock:
@@ -963,7 +393,8 @@ class FlightService:
         emergency_stop_envelope: FlightTaskEnvelope | None = None
         async with self._lock:
             session = await self._require_session_locked(chat_id)
-            had_running_step = any(step.status == "running" for step in session.steps)
+            published = self._published_exec_step_by_chat.pop(chat_id, None)
+            stop_exec = published is not None and self._is_running_step(session, *published)
             session.status = "cancelled"
             session.updated_at = utc_now_iso()
             session.current_step_index = None
@@ -974,7 +405,7 @@ class FlightService:
                     step.finished_at = utc_now_iso()
                     step.detail = "Cancelled by user"
             await self._store_session_locked(chat_id, session)
-            if had_running_step:
+            if stop_exec:
                 emergency_stop_envelope = FlightTaskEnvelope(
                     flight_session_id=session.id,
                     chat_id=chat_id,
@@ -985,14 +416,6 @@ class FlightService:
                     tool_name="emergency-stop",
                     tool_input={},
                 )
-            self._clear_published_navigation_path(
-                chat_id=chat_id,
-                session_id=session.id,
-            )
-            self._clear_pending_pre_navigation_route_advance(
-                chat_id=chat_id,
-                session_id=session.id,
-            )
 
         if emergency_stop_envelope is not None:
             error = self._publish_exec_request(emergency_stop_envelope)
@@ -1021,6 +444,13 @@ class FlightService:
 
         async with self._lock:
             session = await self._require_session_locked(chat_id)
+            if session.status in {"failed", "cancelled"}:
+                logger.warning(
+                    "Rejecting approval of %s flight session %s",
+                    session.status,
+                    session.id,
+                )
+                return session
             if session.status == "finished":
                 return session
             if (
@@ -1107,6 +537,8 @@ class FlightService:
             step = session.steps[step_index]
             now = event.received_at or utc_now_iso()
 
+            if event.status != "running":
+                self._published_exec_step_by_chat.pop(chat_id, None)
             if event.status == "running":
                 step.status = "running"
                 step.started_at = step.started_at or now
@@ -1119,17 +551,6 @@ class FlightService:
                 step.finished_at = now
                 step.detail = event.detail
                 completed_non_tool_step = step.tool_name is None
-                if step.task_id in (3, 7):
-                    self._clear_published_navigation_path(
-                        chat_id=chat_id,
-                        session_id=session.id,
-                        step_id=step.id,
-                    )
-                    self._clear_pending_pre_navigation_route_advance(
-                        chat_id=chat_id,
-                        session_id=session.id,
-                        step_id=step.id,
-                    )
                 notify_text = f"Step done: {step.title}"
                 if session.auto_advance:
                     next_step = self._prepare_next_step(session)
@@ -1154,17 +575,6 @@ class FlightService:
                     step,
                     step.detail,
                 )
-                if step.task_id in (3, 7):
-                    self._clear_published_navigation_path(
-                        chat_id=chat_id,
-                        session_id=session.id,
-                        step_id=step.id,
-                    )
-                    self._clear_pending_pre_navigation_route_advance(
-                        chat_id=chat_id,
-                        session_id=session.id,
-                        step_id=step.id,
-                    )
                 notify_text = f"Step failed: {step.title}"
 
             # When auto-advancing, the session is now running the next step, so
@@ -1784,6 +1194,15 @@ class FlightService:
             return f"后台视觉任务已停止：{event.title}"
         return None
 
+    @staticmethod
+    def _replan_step_context(session: FlightSession) -> tuple[list[FlightTaskStep], int]:
+        running_cfg = getattr(getattr(load_config(), "agents", None), "running", None)
+        configured_max_steps = int(getattr(running_cfg, "plan_max_steps", 5) or 5)
+        # A running step still occupies a slot but has no completed outcome yet.
+        retained = [step for step in session.steps if step.status != "pending"]
+        completed = [step.model_copy(deep=True) for step in retained if step.status == "done"]
+        return completed, max(1, configured_max_steps - len(retained))
+
     async def _prepare_background_replan_context(
         self,
         event: VisionEvent,
@@ -1810,19 +1229,7 @@ class FlightService:
             if chat is None:
                 return None
 
-            running_cfg = getattr(getattr(load_config(), "agents", None), "running", None)
-            configured_max_steps = int(getattr(running_cfg, "plan_max_steps", 5) or 5)
-            configured_max_steps = max(configured_max_steps, 1)
-
-            anchor_index = max(
-                (idx for idx, candidate in enumerate(session.steps) if candidate.status != "pending"),
-                default=-1,
-            )
-            completed_steps = [
-                candidate.model_copy(deep=True)
-                for candidate in session.steps[: anchor_index + 1]
-            ]
-            remaining_budget = max(1, configured_max_steps - len(completed_steps))
+            completed_steps, remaining_budget = self._replan_step_context(session)
 
             return {
                 "chat_id": resolved_chat_id,
@@ -2109,173 +1516,6 @@ class FlightService:
         return normalized or command
 
     @staticmethod
-    def _extract_tool_response_text(tool_response: object) -> str | None:
-        content = getattr(tool_response, "content", None)
-        if isinstance(content, str):
-            return content.strip() or None
-        if not content:
-            return None
-
-        for content_block in content:
-            if isinstance(content_block, str):
-                text = content_block
-            elif isinstance(content_block, dict):
-                text = content_block.get("text")
-            else:
-                text = getattr(content_block, "text", None)
-                if text is None and hasattr(content_block, "get"):
-                    text = content_block.get("text")
-            if isinstance(text, str) and text.strip():
-                return text
-        return None
-
-    @staticmethod
-    def _contains_cjk_text(text: str | None) -> bool:
-        return bool(re.search(r"[\u4e00-\u9fff]", text or ""))
-
-    @staticmethod
-    def _looks_like_navigation_waypoint_json(text: str | None) -> bool:
-        prompt_text = (text or "").strip()
-        if not prompt_text:
-            return False
-        try:
-            parsed = json.loads(prompt_text)
-        except (json.JSONDecodeError, TypeError):
-            return False
-        if not isinstance(parsed, list) or not parsed:
-            return False
-        first_item = parsed[0]
-        return isinstance(first_item, dict) and all(
-            key in first_item for key in ("position", "bearing", "distance")
-        )
-
-    @classmethod
-    def _select_outdoor_navigation_prompt(cls, step: FlightTaskStep) -> str:
-        primary = (step.string or "").strip()
-        if cls._looks_like_navigation_waypoint_json(primary):
-            return primary
-        title = (step.title or "").strip()
-        if title and cls._contains_cjk_text(title) and not cls._contains_cjk_text(primary):
-            return title
-        return primary or title
-
-    async def _resolve_outdoor_navigation_step(
-        self,
-        chat_id: str,
-        session_id: str,
-        step: FlightTaskStep,
-    ) -> FlightTaskStep:
-        """解析户外导航步骤，将文本描述转换为JSON航点数据。
-
-        如果step.string已经是JSON格式的航点数据，直接返回。
-        否则调用amap_navigation工具获取航点数据并转换为ROS格式。
-        """
-        from ..agents.tools.amap_navigation import convert_navigation_result_to_ros_prompt
-
-        # 检查是否已经是JSON格式
-        prompt_text = self._select_outdoor_navigation_prompt(step)
-        if not prompt_text:
-            logger.warning(
-                "Outdoor navigation step has empty string: chat_id=%s session_id=%s step_id=%s",
-                chat_id,
-                session_id,
-                step.id,
-            )
-            return step
-
-        # 尝试解析为JSON，如果成功且包含position/bearing/distance，说明已经是航点格式
-        if self._looks_like_navigation_waypoint_json(prompt_text):
-            logger.info(
-                "Outdoor navigation step already has waypoint JSON: chat_id=%s step_id=%s",
-                chat_id,
-                step.id,
-            )
-            return step
-
-        destination = str(getattr(step, "destination", "") or "").strip()
-        if not destination:
-            logger.warning(
-                "Outdoor navigation step missing destination: chat_id=%s session_id=%s step_id=%s prompt=%s",
-                chat_id,
-                session_id,
-                step.id,
-                prompt_text,
-            )
-            return step
-
-        logger.info(
-            "Resolving outdoor navigation step via amap_navigation: chat_id=%s step_id=%s original=%s destination=%s",
-            chat_id,
-            step.id,
-            prompt_text,
-            destination,
-        )
-
-        try:
-            # 调用amap_navigation工具
-            tool_response = await amap_navigation(destination=destination)
-            logger.info(f"导航结果： {tool_response}"
-                        )
-            # 提取工具返回的JSON结果
-            if not tool_response or not tool_response.content:
-                raise ValueError("amap_navigation returned empty response")
-
-            result_text = self._extract_tool_response_text(tool_response)
-            if not result_text:
-                raise ValueError("amap_navigation response has no text content")
-
-            # 解析导航结果
-            navigation_result = self._try_parse_navigation_result(result_text)
-            if not isinstance(navigation_result, dict):
-                raise ValueError("amap_navigation response is not navigation JSON")
-
-            # 读取配置：是否启用矢量累加
-            from ..agents.tools.amap_navigation import _get_navigation_config
-            nav_config = _get_navigation_config()
-            merge_first_offset = nav_config.get("merge_first_segment_offset", False)
-
-            # 转换为ROS格式的航点JSON字符串
-            ros_prompt = convert_navigation_result_to_ros_prompt(
-                navigation_result,
-                merge_first_offset=merge_first_offset
-            )
-
-            logger.info(
-                "Successfully resolved outdoor navigation waypoints: chat_id=%s step_id=%s waypoints_count=%s",
-                chat_id,
-                step.id,
-                len(json.loads(ros_prompt)) if ros_prompt else 0,
-            )
-
-            # 创建新的步骤，替换string为航点JSON
-            resolved_step = FlightTaskStep(
-                id=step.id,
-                task_id=step.task_id,
-                string=ros_prompt,
-                title=step.title,
-                destination=step.destination,
-                tool_name=step.tool_name,
-                tool_input=step.tool_input,
-                replan_instruction=step.replan_instruction,
-                status=step.status,
-                detail=step.detail,
-                started_at=step.started_at,
-                finished_at=step.finished_at,
-            )
-
-            return resolved_step
-
-        except Exception as exc:
-            logger.exception(
-                "Failed to resolve outdoor navigation step: chat_id=%s step_id=%s destination=%s error=%s",
-                chat_id,
-                step.id,
-                prompt_text,
-                str(exc),
-            )
-            return step
-
-    @staticmethod
     def _build_envelope(
         session_id: str,
         chat_id: str,
@@ -2340,32 +1580,6 @@ class FlightService:
             self._format_hover_duration_seconds(duration_seconds),
         )
 
-        current = await self.get_session(chat_id)
-        if current is None:
-            raise ValueError(f"No flight session found for chat {chat_id}")
-        if current.id != session_id or current.status != "executing":
-            logger.info(
-                "Skipping local hover completion because session changed: chat_id=%s expected_session_id=%s actual_session_id=%s actual_status=%s step_id=%s",
-                chat_id,
-                session_id,
-                current.id,
-                current.status,
-                step.id,
-            )
-            return current
-
-        matching_step = next((candidate for candidate in current.steps if candidate.id == step.id), None)
-        if matching_step is None or matching_step.status != "running":
-            logger.info(
-                "Skipping local hover completion because step is no longer running: chat_id=%s session_id=%s step_id=%s step_found=%s step_status=%s",
-                chat_id,
-                session_id,
-                step.id,
-                matching_step is not None,
-                matching_step.status if matching_step is not None else None,
-            )
-            return current
-
         result = await self._complete_step(
             chat_id=chat_id,
             session_id=session_id,
@@ -2416,6 +1630,17 @@ class FlightService:
             or None,
         )
 
+    @staticmethod
+    def _is_running_step(session: FlightSession, session_id: str, step_id: str) -> bool:
+        index = session.current_step_index
+        return (
+            session.id == session_id
+            and session.status == "executing"
+            and index is not None
+            and session.steps[index].id == step_id
+            and session.steps[index].status == "running"
+        )
+
     async def _complete_step(
         self,
         chat_id: str,
@@ -2450,11 +1675,17 @@ class FlightService:
                 return None
 
             resolved_chat_id, session, step_index = resolved
-            resolved_session_id = session.id
             step = session.steps[step_index]
+            if session.status != "executing" or step.status != "running":
+                logger.info(
+                    "Ignoring late local completion: session=%s step=%s",
+                    session_id,
+                    step_id,
+                )
+                return session
+            resolved_session_id = session.id
             now = utc_now_iso()
 
-            session.current_step_index = step_index
             step.status = "done"
             step.finished_at = now
             step.detail = detail
@@ -2501,6 +1732,13 @@ class FlightService:
             await self._store_session_locked(resolved_chat_id, session)
 
         if notify_text and resolved_chat_id:
+            if increment_auto_replan:
+                await self._push_chat_update(
+                    resolved_chat_id,
+                    "Observation session finished. Remaining steps have been auto-replanned."
+                    if self._is_observation_finish_step(step)
+                    else "Tool result received. Remaining steps have been auto-replanned.",
+                )
             await self._push_chat_update(resolved_chat_id, notify_text)
 
         if resolved_session_id is not None and completed_non_tool_step:
@@ -2546,20 +1784,7 @@ class FlightService:
         if chat is None:
             raise ValueError(f"Chat not found: {chat_id}")
 
-        running_cfg = getattr(getattr(load_config(), "agents", None), "running", None)
-        configured_max_steps = int(getattr(running_cfg, "plan_max_steps", 5) or 5)
-        configured_max_steps = max(configured_max_steps, 1)
-
-        step_index = next(
-            (idx for idx, candidate in enumerate(session.steps) if candidate.id == step.id),
-            None,
-        )
-        completed_steps = (
-            session.steps[: step_index + 1]
-            if step_index is not None
-            else [candidate for candidate in session.steps if candidate.status == "done"] + [step]
-        )
-        remaining_budget = max(1, configured_max_steps - len(completed_steps))
+        completed_steps, remaining_budget = self._replan_step_context(session)
         replanning_query = (
             (step.replan_instruction or "").strip()
             or (session.original_user_query or "").strip()
@@ -2588,40 +1813,6 @@ class FlightService:
             for candidate in followup_plan.steps
         ]
         return followup_steps
-
-    @staticmethod
-    def _try_parse_navigation_result(payload: str) -> dict[str, Any] | list | None:
-        """解析 amap_navigation 的 JSON 结果。"""
-        try:
-            parsed = json.loads(payload)
-            if isinstance(parsed, (dict, list)):
-                return parsed
-            return None
-        except Exception:  # pylint: disable=broad-except
-            pass
-
-        # 尝试截取首个 JSON 数组或对象
-        array_start = payload.find("[")
-        array_end = payload.rfind("]")
-        if array_start != -1 and array_end != -1 and array_end > array_start:
-            snippet = payload[array_start : array_end + 1]
-            try:
-                parsed = json.loads(snippet)
-                if isinstance(parsed, list):
-                    return parsed
-            except Exception:  # pylint: disable=broad-except
-                pass
-
-        start = payload.find("{")
-        end = payload.rfind("}")
-        if start == -1 or end == -1 or end <= start:
-            return None
-        snippet = payload[start : end + 1]
-        try:
-            parsed = json.loads(snippet)
-        except Exception:  # pylint: disable=broad-except
-            return None
-        return parsed if isinstance(parsed, dict) else None
 
     async def _start_background_vision_step(
         self,
@@ -2758,6 +1949,10 @@ class FlightService:
             observation_key=observation_key or None,
             reason="finish_video_observation",
         )
+        async with self._lock:
+            session = await self._require_session_locked(chat_id)
+            if not self._is_running_step(session, session_id, step.id):
+                return session
 
         effective_step = step.model_copy(deep=True)
         effective_step.tool_input = dict(effective_step.tool_input or {})
@@ -2793,10 +1988,6 @@ class FlightService:
             )
             replace_remaining = True
             increment_auto_replan = True
-            await self._push_chat_update(
-                chat_id,
-                "Observation session finished. Remaining steps have been auto-replanned.",
-            )
 
         result = await self._complete_step(
             chat_id=chat_id,
@@ -2821,6 +2012,7 @@ class FlightService:
         session_id: str,
         step: FlightTaskStep,
     ) -> FlightSession:
+        local_hover = not step.tool_name and self._is_local_hover_step(step)
         logger.info(
             "Dispatching prepared flight step: chat_id=%s session_id=%s step_id=%s title=%s task_id=%s tool_name=%s is_local_hover=%s",
             chat_id,
@@ -2829,7 +2021,7 @@ class FlightService:
             step.title or step.string,
             step.task_id,
             step.tool_name,
-            self._is_local_hover_step(step),
+            local_hover,
         )
         if self._is_observation_start_step(step):
             await self._push_chat_update(
@@ -2850,14 +2042,27 @@ class FlightService:
             )
             return await self._start_background_vision_step(chat_id, session_id, step)
         if step.tool_name and step.tool_name.strip() == EXEC_ANSWER_TOOL_NAME:
-            answer_text = str((step.tool_input or {}).get("text") or step.string or "").strip()
-            await self._push_chat_update(chat_id, answer_text or step.title)
-            result = await self._complete_step(
-                chat_id=chat_id,
-                session_id=session_id,
-                step_id=step.id,
-                detail=answer_text or "Completed respond.answer step.",
-            )
+            try:
+                answer_text = validate_exec_tool_call(EXEC_ANSWER_TOOL_NAME, step.tool_input)["text"]
+            except ValueError as exc:
+                result = await self.ingest_status_event(
+                    FlightStatusEvent(
+                        flight_session_id=session_id,
+                        chat_id=chat_id,
+                        step_id=step.id,
+                        task_id=step.task_id,
+                        status="fail",
+                        detail=str(exc),
+                    ),
+                )
+            else:
+                await self._push_chat_update(chat_id, answer_text)
+                result = await self._complete_step(
+                    chat_id=chat_id,
+                    session_id=session_id,
+                    step_id=step.id,
+                    detail=answer_text,
+                )
             if result is not None:
                 return result
             session = await self.get_session(chat_id)
@@ -2867,10 +2072,10 @@ class FlightService:
         if step.tool_name and not is_exec_dispatchable_tool(step.tool_name):
             await self._push_chat_update(chat_id, f"Executing tool step: {step.title}")
             return await self._execute_tool_step(chat_id, session_id, step)
-        if self._is_local_hover_step(step):
+        if local_hover:
             await self._push_chat_update(chat_id, f"Executing local hover step: {step.title}")
             return await self._execute_local_hover_step(chat_id, session_id, step)
-        if self._is_non_executable_condition_step(step):
+        if not step.tool_name and self._is_non_executable_condition_step(step):
             await self._push_chat_update(
                 chat_id,
                 f"Skipping non-executable condition step: {step.title or step.string}",
@@ -2888,9 +2093,15 @@ class FlightService:
                 raise ValueError(f"No flight session found for chat {chat_id}")
             return session
 
-        # Map previews may contain GPS waypoint arrays. They are not v1 actions.
-        envelope = self._build_envelope(session_id, chat_id, step)
-        error = self._publish_exec_request(envelope)
+        async with self._lock:
+            session = await self._require_session_locked(chat_id)
+            if not self._is_running_step(session, session_id, step.id):
+                return session
+            envelope = self._build_envelope(session_id, chat_id, step)
+            error = self._publish_exec_request(envelope)
+            if not error:
+                # Includes explicit v1 envelopes without a tool_name.
+                self._published_exec_step_by_chat[chat_id] = (session_id, step.id)
         if error:
             logger.warning(
                 "Flight dispatch failed for session=%s step=%s: %s",
@@ -2912,11 +2123,6 @@ class FlightService:
             if session is None:
                 raise ValueError(f"No flight session found for chat {chat_id}")
             return session
-        self._advance_pre_navigation_route_after_publish(
-            chat_id=chat_id,
-            session_id=session_id,
-            step=step,
-        )
         await self._push_chat_update(chat_id, f"Executing step: {envelope.title}")
         session = await self.get_session(chat_id)
         if session is None:
@@ -2954,6 +2160,12 @@ class FlightService:
                     tool_input_preview,
                 )
             tool_response_text = await self._run_tool_step(step)
+            async with self._lock:
+                session = await self._require_session_locked(chat_id)
+                if not self._is_running_step(session, session_id, step.id):
+                    return session
+            if step.tool_name == "get_weather" and tool_response_text.startswith("天气查询失败："):
+                raise RuntimeError(tool_response_text)
             vision_failure_message = extract_vision_failure_message(tool_response_text)
             if vision_failure_message:
                 if self._should_skip_demo_mode_vqa_failure(step, vision_failure_message):
@@ -2996,10 +2208,6 @@ class FlightService:
                 )
                 replace_remaining = True
                 increment_auto_replan = True
-                await self._push_chat_update(
-                    chat_id,
-                    "Tool result received. Remaining steps have been auto-replanned.",
-                )
             result = await self._complete_step(
                 chat_id=chat_id,
                 session_id=session_id,

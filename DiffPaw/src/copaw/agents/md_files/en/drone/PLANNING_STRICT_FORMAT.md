@@ -81,8 +81,8 @@ Top-level field requirements:
 
 Step requirements:
 - Ordinary flight action steps must at least provide `title`, `task_id`, `string`
-- `task_id` must be a number, chosen only from `[0, 1, 2, 3, 4, 5, 6, 7]`
-- Mapping: `0=flight action`, `1=tracking action`, `2=exploration action`, `3=outdoor navigation`, `4=visual QA`, `5=tool call (non-navigation)`, `6=map search`, `7=indoor navigation`
+- `task_id` must be a number, chosen only from `[0, 1, 2, 4, 5, 6, 7]`
+- Mapping: `0=flight action`, `1=tracking action`, `2=exploration action`, `4=visual QA`, `5=tool call (non-navigation)`, `6=map search`, `7=indoor navigation`
 - Tool steps should preferably provide `title`, `tool_name`, `tool_input`; add `replan_instruction` only when conditional replanning is needed
 - Atomic flight/navigation steps should use Diff-Exec native `tool_name` + `tool_input` (with `task_id: 0`): `basic_flight.translate`, `basic_flight.translate_clock`, `basic_flight.rotate`, `basic_flight.rotate_clock`, `basic_flight.return`, `basic_flight.return_to_object`, `navigation.target`, plus explicit controls `takeoff`, `landing`, `emergency-stop`
 - For `navigation.target`, never pass `distance_m` when `bearing="none"`
@@ -95,16 +95,16 @@ Step requirements:
 - If the user explicitly asks to "explore" and provides a specific target, prefer outputting a single `task_id=2` exploration step directly; do not expand the exploration process into multiple scan, move, and visual QA steps followed by a `Find/Search`
 - If the user's original wording does not contain the word "explore", do not output `task_id=2` or `Find the ...`. For instructions such as "find / search / look for / check whether there is", always use `task_id=0` mainline `Reach/Turn/Move ...` combined with vision tools to accomplish "find + confirm attributes"
 - If the user says "return to home" / "RTH", default to returning to the takeoff / home point; do not write it as `Return to previous location`
-- If the user's original wording contains the keyword "navigate" / "navigation", in indoor mode rewrite as `task_id=6` map search + `task_id=7` indoor navigation; in outdoor mode keep `task_id=3` and do not add a `task_id=6` map search
-- If the core intent of the user's request is "go to a specific location and pick up / fetch something for me", even without the keyword "navigate", trigger the navigation chain for the current mode (indoor: task_id=6 + task_id=7; outdoor: task_id=3), then immediately follow with `Hover for 5 seconds` (task_id=0) to wait for pickup, then append `Return to origin` (task_id=0) to return to the starting point; do not incorrectly generate a `Reach ...` flight action for this type of request
+- For an explicit navigation request, search the indoor scene graph (`task_id=6`) and then navigate to the target (`task_id=7`). Omit `tool_name` in both steps and set the top-level `destination` to the target name. Use a separate pair for each destination.
+- For a pickup at a named location, plan `task_id=6` followed by `task_id=7` even if the user omits the word “navigate”. On arrival, hover for pickup (`Hover for 5 seconds` unless the user specifies a duration), then return to the start with `basic_flight.return` and `tool_input={"target":"origin"}`. Both hover and return use `task_id=0`.
 - If the user asks to "navigate to a location", do not end the plan with only the map search step; the actual navigation mainline must still follow the map search
 - If the plan has only one observation session and it needs to answer questions about both "along the way" and "at the destination", then `start_video_observation` must come before the first actual flight action and `finish_video_observation` must come after the last actual flight action
 - If an observation session already covers the entire mainline and the user has not explicitly asked for hover, look around, or arrival confirmation, do not insert extra `Hover for N seconds`, `look around`, or "confirm arrival" steps
 - Do not misinterpret "record N seconds of video" / "recording N seconds video" as needing to insert a `Hover for N seconds` step; the recording duration is managed automatically by the observation session and no extra hover action is needed
 - Do not output string-type `task_id`
-- **Visual QA (task_id=4) hard trigger rule**: Arriving at the target after a flight action (task_id=0) or navigation step (task_id=3, 6, 7) is not itself a reason to insert a task_id=4 step; task_id=4 is only permitted in the following two cases: the user explicitly requests visual observation, reading, identification, or description of the target; the visual result is used to determine a subsequent conditional branch (paired with replan_instruction)
+- **Visual QA (task_id=4) hard trigger rule**: Arriving at the target after a flight action (task_id=0) or navigation step (task_id=6, 7) is not itself a reason to insert a task_id=4 step; task_id=4 is only permitted in the following two cases: the user explicitly requests visual observation, reading, identification, or description of the target; the visual result is used to determine a subsequent conditional branch (paired with replan_instruction)
 
-Navigation keyword minimal example (indoor mode, note both steps carry `destination`):
+Both indoor navigation steps in this example include `destination`.
 
 ```json
 {

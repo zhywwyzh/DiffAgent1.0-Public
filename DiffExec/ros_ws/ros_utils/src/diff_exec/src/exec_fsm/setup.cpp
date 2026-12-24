@@ -206,6 +206,10 @@ DiffExecFsm::DiffExecFsm(ros::NodeHandle node, ros::NodeHandle private_node)
       config_(loadConfig(private_node)),
       base_policy_(node_, config_.base),
       vlm_(config_.model_url, config_.inference_timeout) {
+  const char* event_topic = std::getenv("COPAW_EXEC_TASK_EVENT_TOPIC");
+  if (event_topic && !*event_topic) {
+    throw std::invalid_argument("COPAW_EXEC_TASK_EVENT_TOPIC must not be empty");
+  }
   request_subscriber_ = node_.subscribe(
       config_.request_topic, 10, &DiffExecFsm::requestCallback, this);
   chat_subscriber_ = node_.subscribe(
@@ -254,7 +258,6 @@ DiffExecFsm::DiffExecFsm(ros::NodeHandle node, ros::NodeHandle private_node)
       node_.advertise<std_msgs::String>("monitor/exec_debug", 10);
   task_outcome_publisher_ =
       node_.advertise<std_msgs::String>("monitor/task_outcome", 10);
-  const char* event_topic = std::getenv("COPAW_EXEC_TASK_EVENT_TOPIC");
   task_event_publisher_ = node_.advertise<std_msgs::String>(
       event_topic ? event_topic : "/monitor/task_event", 50);
   finish_mission_publisher_ =

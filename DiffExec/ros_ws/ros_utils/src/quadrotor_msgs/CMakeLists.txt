@@ -71,7 +71,6 @@ add_message_files(
   DetectOut.msg
   LLMImageText.msg
   WebBridgeData.msg
-  GPSPosition.msg
 )
 
 generate_messages(

@@ -6,8 +6,6 @@ import {
   BookOutlined,
   QuestionCircleOutlined,
   ThunderboltOutlined,
-  HomeOutlined,
-  EnvironmentOutlined,
   EyeInvisibleOutlined,
   EyeOutlined,
 } from "@ant-design/icons";
@@ -89,7 +87,6 @@ export default function Header({ selectedKey }: HeaderProps) {
   const { t } = useTranslation();
   const [batteryVoltage, setBatteryVoltage] = useState<number | null>(null);
   const [droneModel, setDroneModel] = useState<string>("J30");
-  const [navigationMode, setNavigationMode] = useState<"indoor" | "outdoor">("indoor");
   const [jarvisOrbVisible, setJarvisOrbVisible] = useState(loadJarvisOrbVisible);
   const [jarvisOrbAppearance, setJarvisOrbAppearance] =
     useState<JarvisOrbAppearance>(loadJarvisOrbAppearance);
@@ -117,14 +114,6 @@ export default function Header({ selectedKey }: HeaderProps) {
     // 每10秒更新一次电量
     const interval = setInterval(fetchBatteryVoltage, 10000);
     return () => clearInterval(interval);
-  }, []);
-
-  // 从 localStorage 加载导航模式
-  useEffect(() => {
-    const savedMode = localStorage.getItem("navigationMode");
-    if (savedMode === "indoor" || savedMode === "outdoor") {
-      setNavigationMode(savedMode);
-    }
   }, []);
 
   useEffect(() => {
@@ -248,33 +237,6 @@ export default function Header({ selectedKey }: HeaderProps) {
             {t("header.faq")}
           </Button>
         </Tooltip>
-        <Segmented
-          value={navigationMode}
-          onChange={(value) => {
-            setNavigationMode(value as "indoor" | "outdoor");
-            localStorage.setItem("navigationMode", value as string);
-          }}
-          options={[
-            {
-              label: (
-                <div style={{ padding: "0 4px" }}>
-                  <HomeOutlined style={{ marginRight: 4 }} />
-                  {t("header.indoor")}
-                </div>
-              ),
-              value: "indoor",
-            },
-            {
-              label: (
-                <div style={{ padding: "0 4px" }}>
-                  <EnvironmentOutlined style={{ marginRight: 4 }} />
-                  {t("header.outdoor")}
-                </div>
-              ),
-              value: "outdoor",
-            },
-          ]}
-        />
         <div className={styles.jarvisControl}>
           <Tooltip title={jarvisOrbVisible ? "隐藏贾维斯" : "显示贾维斯"}>
             <Button

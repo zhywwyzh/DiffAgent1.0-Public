@@ -7,7 +7,7 @@
 - 本文只写环境变量，不写 `config.json` 字段
 - 标准操作系统变量如 `ProgramFiles`、`XDG_DATA_HOME` 不在本文范围内
 - 某些变量是内部运行标记，也会单独标注出来
-- `runtime context` 相关变量另有专项文档：[`runtime_context_env.md`](./runtime_context_env.md)
+- 电量及 ROS 节点变量见 [Runtime Context](#runtime-context)
 
 ## 核心路径与基础运行
 
@@ -31,13 +31,16 @@
 | 变量名 | 默认值 | 作用 | 备注 |
 | --- | --- | --- | --- |
 | `COPAW_DISABLE_AUTO_ENV_SETUP` | 未设置 | 禁用 `copaw app` 自动 `source setup.bash` | 设为 `1` 后不再自动注入 ROS/PYTHONPATH 环境 |
-| `COPAW_SOURCE_SETUP_SCRIPTS` | 自动探测 | 显式指定启动前要 `source` 的脚本列表 | 使用系统路径分隔符拼接多个脚本 |
+| `COPAW_SOURCE_SETUP_SCRIPTS` | 自动探测 | 非空列表替换默认的 setup 脚本序列 | Linux 用冒号分隔，相对路径以 DiffPaw 根目录为基准。指定的脚本不存在时启动报错并显示路径 |
 | `COPAW_CONSOLE_STATIC_DIR` | 自动探测 | 指定 console 前端静态资源目录 | 不设时按 `console/dist` 等路径自动寻找 |
 | `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` | 自动探测 | 显式指定 Playwright 要使用的 Chromium 可执行文件 | 常用于 Docker 或手工指定浏览器 |
 | `COPAW_BROWSER_USE_DEFAULT` | `1` | 非容器环境下优先使用系统默认浏览器/已安装浏览器 | 主要影响 `browser_control` |
-| `ENABLE_MEDIA_PANEL` | `false` | 是否启用右下角GPS/视频媒体面板 | 设为 `true`、`1` 或 `yes` 启用；通过 `/api/console/runtime-context` 返回给前端 |
+| `ENABLE_MEDIA_PANEL` | 控制台 `true`，面板接口 `false` | 视频浮窗的初始显示开关 | 设为 `true`、`1` 或 `yes` 启用。未设置时，`/api/console/runtime-context` 返回的 `enable_media_panel` 与面板接口的 `panel_enabled` 使用各自的默认值 |
 | `COPAW_PLAN_APPROVAL_DEMO_MODE` | `false` | 计划演示模式：隐藏聊天页“人工干预”卡片，并允许待确认计划被新指令覆盖 | 设为 `true`、`1`、`yes`、`y` 或 `on` 启用；前端通过 `/api/console/runtime-context` 获取，后端收到新指令时会将旧的待确认计划标记为已跳过 |
-| `MEDIA_PANEL_HISTORY_MODE` | `live_only` | 控制媒体面板首次打开时是否渲染既有 GPS 历史 | `full` 为返回并渲染当前进程内全部历史；`live_only` 为首次打开当前聊天页时丢弃旧历史，只渲染之后轮询到的新点；不清空后端 RTK 缓存，仅影响前端展示 |
+
+视频浮窗从 `/api/console/current-camera-frame` 获取实时画面。`/api/flight/chats/{chat_id}/media-panel` 只返回 `panel_enabled` 和 `video`。同一聊天路径下的 `/manual-recording` 用于查询录像状态和摘要，`/manual-recording/start` 和 `/manual-recording/stop` 用于开始和停止录像。
+
+从源码运行时，`copaw app` 依次加载存在的 `/opt/ros/noetic/setup.bash` 和 `DiffExec/ros_ws/ros_utils/devel/setup.bash`。消息生成与跨机配置见[远端 ROS 指南](remote_ros.md)。
 
 内部运行标记：
 
@@ -56,22 +59,22 @@
 | `COPAW_RUNTIME_CONTEXT_ROS_NODE_NAME` | `copaw_runtime_context` | runtime context 用的 ROS 节点名 |
 | `DRONE_BATTERY_VOLTAGE` | 无 | runtime context 电量回退值；ROS 不可用时使用 |
 
-补充说明：
-
-- 详见 [`runtime_context_env.md`](./runtime_context_env.md)
-- 当前实现是“按请求读取”，不是固定频率订阅
+[控制台路由](../src/copaw/app/routers/console.py)按请求读取电量。
 
 ## 飞行任务与 ROS Bridge
 
+消息定义的唯一主源为 [DiffExec/ros_ws/ros_utils/src/quadrotor_msgs](../../DiffExec/ros_ws/ros_utils/src/quadrotor_msgs)。请求和事件按 ID 关联，详见[单步执行契约](ros_agent_prompt_interface.md)。
+
 | 变量名 | 默认值 | 作用 | 备注 |
 | --- | --- | --- | --- |
-| `COPAW_FLIGHT_TASK_TOPIC` | `agent_prompt` | 飞行任务下发 ROS topic | `FlightRosBridge` 发布任务时使用 |
-| `COPAW_FLIGHT_AGENT_LOG_TOPIC` | `/agent_run/log` | 飞行状态日志 topic | 订阅 agent 侧日志 |
+| `COPAW_FLIGHT_TASK_TOPIC` | `/exec/input/request` | 发布 `quadrotor_msgs/ExecRequest` | `prompt` 为 `diff_exec.tool_call/v1` JSON，与 FSM 请求话题保持一致 |
+| `COPAW_EXEC_TASK_EVENT_TOPIC` | `/monitor/task_event` | 订阅 `std_msgs/String` 携带的 `diff_exec.task_event/v1` 事件 | 非空值应与 FSM、终端及仿真脚本一致。仅 DiffPaw 用显式空串启用旧监控，其他三个进程遇到空串报错退出 |
+| `COPAW_EXEC_TASK_OUTCOME_TOPIC` | `/monitor/task_outcome` | 旧监控的文本结果 | 仅兼容模式订阅，先收到 `running` 再消费终态 |
+| `COPAW_EXEC_COMMAND_STATUS_TOPIC` | `/monitor/command_status` | 订阅执行阶段码 | 只用于诊断，不判定步骤成功 |
+| `COPAW_FLIGHT_AGENT_LOG_TOPIC` | `/agent_run/log` | 旧日志订阅 | 仅兼容模式使用 |
 | `COPAW_FLIGHT_ROS_NODE_NAME` | `copaw_flight_bridge` | 飞行桥接 ROS 节点名 | |
-| `COPAW_FLIGHT_LOG_ENABLED` | `true` | 是否启用 ROS topic 日志采集 | |
-| `COPAW_FLIGHT_LOG_TOPICS` | 内置默认列表 | 覆盖默认 topic 日志采集列表 | 逗号分隔；为空时使用代码内默认列表 |
-| `COPAW_FLIGHT_LOG_DIR` | `./data/flight_logs` | 飞行 topic 日志目录 | |
-| `COPAW_FLIGHT_LOG_FILE` | `flight_topics.txt` | 飞行 topic 日志文件名 | |
+| `COPAW_AGENT_PROMPT_LOG_ENABLED` | `true` | 记录发送前的 ExecRequest | 日志写入不代表执行成功 |
+| `COPAW_AGENT_PROMPT_LOG_FILE` | `DiffPaw/data/logs/rostopic_publish.jsonl` | 指定本地发送日志 | 每行一个 JSON 对象 |
 | `COPAW_FLIGHT_LOG_MAX_DEPTH` | `6` | ROS 消息序列化最大递归深度 | 用于日志裁剪 |
 | `COPAW_FLIGHT_LOG_MAX_LIST_ITEMS` | `50` | ROS 数组/列表序列化最大元素数 | 用于日志裁剪 |
 | `COPAW_FLIGHT_LOG_MAX_STRING_LENGTH` | `4000` | ROS 字符串序列化最大长度 | 用于日志裁剪 |
@@ -83,19 +86,6 @@
 | `ROS_MASTER_URI` | ROS 默认 | 影响 vision/ROS 订阅与连接 |
 | `ROS_IP` | ROS 默认 | 影响跨主机 ROS 通信 |
 | `ROS_HOSTNAME` | ROS 默认 | 影响跨主机 ROS 通信 |
-
-## RTK 与无人机位置
-
-| 变量名 | 默认值 | 作用 | 备注 |
-| --- | --- | --- | --- |
-| `RTK_ENABLED` | `true` | 是否启用 RTK 模式 | 显式设为假会直接禁用 RTK 初始化 |
-| `COPAW_RTK_TOPIC` | `/rtk/gps_position` | RTK ROS topic | |
-| `COPAW_RTK_MESSAGE_PACKAGE` | `rtk_publisher` | RTK ROS 消息包名 | 默认会从 `<package>.msg` 里找 `GPSPosition` |
-| `COPAW_RTK_MAX_AGE_SECONDS` | `10.0` | RTK 位置新鲜度窗口 | 超过该时长则回退到 fallback 位置 |
-| `/home/hj/hj/CoPaw/docs/environment_variables.md` | `default_location` | 统一控制导航起点来源 | `pre_navigation`：读取 `data/rtk/pre_navigate.json` 预设路线；`default_location`：使用默认起始点；`rtk`：严格读取 `/rtk/gps_position` 的实时 RTK 坐标作为起点 |
-| `DRONE_DEFAULT_LOCATION` | 119.961104,30.273141 | 默认无人机位置 | 格式为 `经度,纬度`；主要在 `NAVIGATE_MODE=default_location` 时作为算路起点，且也会作为 RTK fallback 位置 |
-| `USE_AMAP_STATIC_MAP` | `false` | 是否启用高德静态地图 | 设为 `true`、`1` 或 `yes` 启用；启用后 WebUI 悬浮面板将使用高德静态地图作为底图，历史轨迹和规划路径通过 SVG 叠加层绘制；静态地图仅在初始化时生成一次，后续不再更新；需要配置 `AMAP_KEY` 才能正常使用 |
-
 
 ## Agent、Memory 与自动 RAG
 
@@ -178,7 +168,7 @@
 | `OLLAMA_HOST` | `http://localhost:11434` 系列默认 | Ollama provider 默认地址来源 | 代码会补齐协议与 `/v1` |
 | `OPENAI_API_KEY` | 无 | vision LLM 配置缺省时的回退 key | 不是全局 LLM 首选来源 |
 | `TAVILY_API_KEY` | 无 | 自动启用默认 `tavily_search` MCP client | 在 `config.json` 默认 MCP 配置中读取 |
-| `AMAP_KEY` | 无 | 高德天气与导航工具的 API key | 若未设置，会再回退到 `config.json` 的 `tools.weather` / `tools.amap_navigation` |
+| `AMAP_KEY` | 无 | 高德天气查询 API 密钥 | `get_weather` 优先读取环境变量，未设置时读取 `config.json` 中的 `tools.weather.amap_key` |
 | `GITHUB_TOKEN` | 无 | Skills Hub / GitHub 拉取 skill 时提升 rate limit | |
 | `GH_TOKEN` | 无 | `GITHUB_TOKEN` 的兼容别名 | |
 

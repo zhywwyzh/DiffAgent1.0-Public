@@ -396,19 +396,6 @@ class WeatherToolConfig(BaseModel):
     timeout_sec: float = 5.0
 
 
-class AmapNavigationToolConfig(BaseModel):
-    enabled: bool = True
-    amap_key: Optional[str] = Field(default_factory=lambda: get_local_env("AMAP_KEY"))
-    timeout_sec: float = 8.0
-    enable_walking_route: bool = True
-    max_route_points: int = 200
-    default_drone_location: Optional[list[float]] = [119.96440887042988,30.271430272523645]
-    origin_coord_system: Literal["gcj02", "wgs84"] = "wgs84"
-    use_static_map: bool = False
-    merge_first_segment_offset: bool = True
-
-
-
 class VisionLLMConfig(BaseModel):
     enabled: bool = True
     model: str = "qwen3-vl-8b-instruct"
@@ -522,7 +509,6 @@ class ToolsConfig(BaseModel):
     vision: VisionToolConfig = Field(default_factory=VisionToolConfig)
     # Legacy compatibility alias for old callers still reading llm-only config.
     video_summary: VideoSummaryToolConfig = Field(default_factory=VideoSummaryToolConfig)
-    amap_navigation: AmapNavigationToolConfig = Field(default_factory=AmapNavigationToolConfig)
     asr: AsrToolConfig = Field(default_factory=AsrToolConfig)
 
 

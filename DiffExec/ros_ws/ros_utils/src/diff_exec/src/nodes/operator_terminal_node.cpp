@@ -293,7 +293,7 @@ std::string namedValue(int value, const char* (*resolver)(int)) {
 
 class DiffExecTerminal final {
  public:
-  explicit DiffExecTerminal(bool debug_enabled)
+  DiffExecTerminal(bool debug_enabled, const std::string& event_topic)
       : private_node_("~"), debug_enabled_(debug_enabled) {
     std::setlocale(LC_CTYPE, "");
     private_node_.param<std::string>(
@@ -332,10 +332,8 @@ class DiffExecTerminal final {
         "/mavros/state", 20, &DiffExecTerminal::mavrosStateCallback, this);
     rc_sub_ = node_.subscribe(
         "/mavros/rc/in", 20, &DiffExecTerminal::rcCallback, this);
-    const char* event_topic = std::getenv("COPAW_EXEC_TASK_EVENT_TOPIC");
     task_event_sub_ = node_.subscribe(
-        event_topic ? event_topic : "/monitor/task_event", 50,
-        &DiffExecTerminal::taskEventCallback, this);
+        event_topic, 50, &DiffExecTerminal::taskEventCallback, this);
     status_timer_ = node_.createWallTimer(
         ros::WallDuration(0.1), &DiffExecTerminal::statusTick, this);
     initializeInteractiveInput();
@@ -1301,6 +1299,11 @@ class DiffExecTerminal final {
 }  // namespace
 
 int main(int argc, char** argv) {
+  const char* event_topic = std::getenv("COPAW_EXEC_TASK_EVENT_TOPIC");
+  if (event_topic && !*event_topic) {
+    std::cerr << "COPAW_EXEC_TASK_EVENT_TOPIC must not be empty\n";
+    return 2;
+  }
   bool debug_enabled = false;
   for (int index = 1; index < argc; ++index) {
     if (std::string(argv[index]) == "--debug") debug_enabled = true;
@@ -1313,7 +1316,7 @@ int main(int argc, char** argv) {
   ::sigemptyset(&interrupt_action.sa_mask);
   interrupt_action.sa_flags = 0;
   ::sigaction(SIGINT, &interrupt_action, nullptr);
-  DiffExecTerminal terminal(debug_enabled);
+  DiffExecTerminal terminal(debug_enabled, event_topic ? event_topic : "/monitor/task_event");
   ros::AsyncSpinner spinner(2);
   spinner.start();
 

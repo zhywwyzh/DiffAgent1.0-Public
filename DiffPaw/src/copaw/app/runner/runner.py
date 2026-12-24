@@ -146,7 +146,6 @@ _LAST_RESOLVED_LOCATION_META_KEY = "last_resolved_location"
 _RECENT_USER_QUERIES_META_KEY = "recent_user_queries"
 _RUNTIME_LANGUAGE_META_KEY = "runtime_language"
 _MAX_RECENT_USER_QUERIES = 10
-_RETURN_TO_PREVIOUS_LOCATION_COMMAND = "Return to previous location"
 _PLAN_APPROVAL_DEMO_MODE_ENV = "COPAW_PLAN_APPROVAL_DEMO_MODE"
 
 
@@ -252,7 +251,6 @@ class AgentRunner(Runner):
             user_id = request.user_id
             channel = getattr(request, "channel", DEFAULT_CHANNEL)
             language = getattr(request, "language", "zh")
-            navigation_mode = getattr(request, "navigation_mode", "indoor")
             coding_mode_enabled = getattr(request, "coding_mode_enabled", False)
 
             # Set language in thread-local storage for tools to access
@@ -274,7 +272,6 @@ class AgentRunner(Runner):
                         "session_id": session_id,
                         "user_id": user_id,
                         "channel": channel,
-                        "navigation_mode": navigation_mode,
                         "msgs_len": len(msgs) if msgs else 0,
                         "msgs_str": str(msgs)[:300] + "...",
                     },
@@ -416,7 +413,6 @@ class AgentRunner(Runner):
                 plan_confirm_enabled=effective_plan_confirm_enabled,
                 coding_mode_enabled=coding_mode_enabled,
                 extra={
-                    "navigation_mode": navigation_mode,
                     "pending_plan": pending_plan is not None,
                     "bypasses_planner": bypasses_planner,
                     "skill_runtime_task_id": (
@@ -561,7 +557,6 @@ class AgentRunner(Runner):
                                 chat=chat,
                                 request_id=request_id,
                                 language=language,
-                                navigation_mode=navigation_mode,
                             )
                         )
                         if dispatched_to_vla:
@@ -636,7 +631,6 @@ class AgentRunner(Runner):
                             revision_feedback=reason,
                             language=language,
                             request_id=request_id,
-                            navigation_mode=navigation_mode,
                             flight_mode=effective_plan_confirm_enabled,
                         )
                     )
@@ -682,11 +676,6 @@ class AgentRunner(Runner):
                         revision_feedback=reason,
                     )
                     self._set_pending_plan(chat, pending_plan)
-                    await self._sync_pending_plan_navigation_preview(
-                        chat,
-                        pending_plan=pending_plan,
-                        navigation_mode=navigation_mode,
-                    )
                     await self._persist_chat_state(chat)
                     async for msg, last in self._stream_pending_plan(
                         pending_plan,
@@ -768,10 +757,10 @@ class AgentRunner(Runner):
                 requests_recent_location = self._is_recent_location_action_request(
                     query,
                 )
-                if asks_recent_location or requests_recent_location:
+                if asks_recent_location:
                     snapshot = self._load_recent_location_snapshot(chat)
+                    planning_texts = _PLANNING_TEXTS.get(language, _PLANNING_TEXTS["zh"])
                     if snapshot is None:
-                        planning_texts = _PLANNING_TEXTS.get(language, _PLANNING_TEXTS["zh"])
                         fallback_text = (
                             planning_texts["cannot_determine_recent_location"]
                             if requests_recent_location
@@ -785,40 +774,30 @@ class AgentRunner(Runner):
                             yield msg, last
                         return
 
-                    if asks_recent_location:
-                        planning_texts = _PLANNING_TEXTS.get(language, _PLANNING_TEXTS["zh"])
-                        answer_text = self._build_recent_location_answer(snapshot, planning_texts)
-                        async for msg, last in self._stream_archived_text_message(
-                            chat,
-                            answer_text,
-                            user_text=(
-                                query if not requests_recent_location else None
-                            ),
-                        ):
-                            yield msg, last
-                        if not requests_recent_location:
-                            return
-
-                    direct_plan = self._build_recent_location_plan(snapshot, language)
-                    if direct_plan is not None:
-                        pending_plan = create_pending_plan(
-                            user_query=query,
-                            channel=channel,
-                            plan=direct_plan,
-                        )
-                        self._set_pending_plan(chat, pending_plan)
-                        await self._sync_pending_plan_navigation_preview(
-                            chat,
-                            pending_plan=pending_plan,
-                            navigation_mode=navigation_mode,
-                        )
-                        await self._persist_chat_state(chat)
-                        async for msg, last in self._stream_pending_plan(
-                            pending_plan,
-                            language,
-                        ):
-                            yield msg, last
+                    answer_text = self._build_recent_location_answer(snapshot, planning_texts)
+                    async for msg, last in self._stream_archived_text_message(
+                        chat,
+                        answer_text,
+                        user_text=query if not requests_recent_location else None,
+                    ):
+                        yield msg, last
+                    if not requests_recent_location:
                         return
+
+                if requests_recent_location:
+                    pending_plan = create_pending_plan(
+                        user_query=query,
+                        channel=channel,
+                        plan=self._build_recent_location_plan(language),
+                    )
+                    self._set_pending_plan(chat, pending_plan)
+                    await self._persist_chat_state(chat)
+                    async for msg, last in self._stream_pending_plan(
+                        pending_plan,
+                        language,
+                    ):
+                        yield msg, last
+                    return
 
                 execution_flow_logging.log_planning_start(
                     request_id=request_id,
@@ -832,7 +811,6 @@ class AgentRunner(Runner):
                     review_enabled=plan_review_enabled,
                     language=language,
                     request_id=request_id,
-                    navigation_mode=navigation_mode,
                     flight_mode=effective_plan_confirm_enabled,
                 )
 
@@ -884,11 +862,6 @@ class AgentRunner(Runner):
                     plan=planned,
                 )
                 self._set_pending_plan(chat, pending_plan)
-                await self._sync_pending_plan_navigation_preview(
-                    chat,
-                    pending_plan=pending_plan,
-                    navigation_mode=navigation_mode,
-                )
                 await self._persist_chat_state(chat)
                 async for msg, last in self._stream_pending_plan(
                     pending_plan,
@@ -1037,11 +1010,6 @@ class AgentRunner(Runner):
             return title
         return step.details.strip()
 
-    @staticmethod
-    def _is_return_to_previous_location_command(text: str) -> bool:
-        normalized = re.sub(r"\s+", " ", (text or "").strip()).lower()
-        return normalized == _RETURN_TO_PREVIOUS_LOCATION_COMMAND.lower()
-
     @classmethod
     def _resolve_flight_step_string(
         cls,
@@ -1051,12 +1019,6 @@ class AgentRunner(Runner):
     ) -> str:
         resolved = (step.resolved_string or "").strip()
         primary = (step.string or "").strip()
-        if (
-            cls._is_return_to_previous_location_command(resolved)
-            or cls._is_return_to_previous_location_command(primary)
-        ):
-            return _RETURN_TO_PREVIOUS_LOCATION_COMMAND
-
         if resolved:
             return resolved
         if primary:
@@ -1077,7 +1039,6 @@ class AgentRunner(Runner):
         chat=None,
         request_id: str = None,
         language: str = "zh",
-        navigation_mode: str = "indoor",
     ) -> bool:
         if self._flight_service is None:
             return False
@@ -1126,9 +1087,17 @@ class AgentRunner(Runner):
                 steps=steps,
                 auto_advance=True,
                 language=language,
-                navigation_mode=navigation_mode,
             )
-            await self._flight_service.approve_session(chat_id)
+            session = await self._flight_service.approve_session(chat_id)
+            if session.status in {"failed", "cancelled"}:
+                logger.error(
+                    "Flight plan dispatch %s: chat_id=%s approval_request_id=%s error=%s",
+                    session.status,
+                    chat_id,
+                    pending_plan.approval_request_id,
+                    session.last_error,
+                )
+                return False
             return True
         except Exception:
             logger.exception(
@@ -1158,39 +1127,10 @@ class AgentRunner(Runner):
         chat.meta = dict(chat.meta or {})
         chat.meta["pending_plan"] = pending_plan.model_dump(mode="json")
 
-    async def _sync_pending_plan_navigation_preview(
-        self,
-        chat,
-        *,
-        pending_plan: PendingPlan,
-        navigation_mode: str,
-    ) -> None:
-        if self._flight_service is None or chat is None:
-            return
-        chat_id = str(getattr(chat, "id", "") or "").strip()
-        if not chat_id:
-            return
-        try:
-            await self._flight_service.prepare_pending_plan_navigation_preview(
-                chat_id=chat_id,
-                pending_plan=pending_plan,
-                navigation_mode=navigation_mode,
-            )
-        except Exception:
-            logger.exception(
-                "Failed to prepare pending plan navigation preview: chat_id=%s approval_request_id=%s",
-                chat_id,
-                pending_plan.approval_request_id,
-            )
-
     def _clear_pending_plan(self, chat) -> None:
         if chat is None or not isinstance(getattr(chat, "meta", None), dict):
             return
         chat.meta.pop("pending_plan", None)
-        if self._flight_service is not None:
-            chat_id = str(getattr(chat, "id", "") or "").strip()
-            if chat_id:
-                self._flight_service.clear_pending_plan_navigation_preview(chat_id)
 
     @staticmethod
     def _append_plan_history_messages(chat, messages) -> None:
@@ -1510,11 +1450,8 @@ class AgentRunner(Runner):
         phrase = cls._build_location_phrase(snapshot) or planning_texts.get("return_to_previous_location_step", "刚刚去过的位置")
         return planning_texts["recent_location_answer"].format(phrase=phrase)
 
-    @classmethod
-    def _build_recent_location_plan(cls, snapshot: dict, language: str = "zh") -> ExecutionPlan | None:
-        command = str(snapshot.get("command") or "").strip()
-        if not command:
-            return None
+    @staticmethod
+    def _build_recent_location_plan(language: str = "zh") -> ExecutionPlan:
         planning_texts = _PLANNING_TEXTS.get(language, _PLANNING_TEXTS["zh"])
         return ExecutionPlan(
             title=planning_texts["return_to_previous_location_title"],
@@ -1523,8 +1460,9 @@ class AgentRunner(Runner):
                 PlanStep(
                     title=planning_texts["return_to_previous_location_step"],
                     task_id=DEFAULT_FLIGHT_TASK_ID,
-                    string=_RETURN_TO_PREVIOUS_LOCATION_COMMAND,
-                    resolved_string=command,
+                    string=planning_texts["return_to_previous_location_step"],
+                    tool_name="basic_flight.return",
+                    tool_input={"target": "previous"},
                 ),
             ],
             risks=[],
@@ -1627,7 +1565,6 @@ class AgentRunner(Runner):
         revision_feedback: str | None = None,
         language: str = "zh",
         request_id: str | None = None,
-        navigation_mode: str = "indoor",
         flight_mode: bool = True,
     ) -> tuple[asyncio.Task[ExecutionPlan], asyncio.Queue[tuple[str, str]]]:
         preview_queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue()
@@ -1648,7 +1585,6 @@ class AgentRunner(Runner):
                 language=language,
                 reviewing_text=planning_texts["reviewing"],
                 request_id=request_id,
-                navigation_mode=navigation_mode,
                 flight_mode=flight_mode,
             )
         )

@@ -8,14 +8,11 @@ from typing import Any, Callable, Sequence
 
 from ...flight.models import (
     MAP_SEARCH_FLIGHT_TASK_ID,
-    OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
     INDOOR_NAVIGATION_FLIGHT_TASK_ID,
 )
 from .ephemeral_context import strip_runtime_header_from_text
 
-_NAVIGATION_TOOL_NAMES = frozenset(
-    {"amap_navigation", "search_map", "map_navigation"}
-)
+_NAVIGATION_TOOL_NAMES = frozenset({"search_map", "map_navigation"})
 _CLAUSE_SPLIT_RE = re.compile(
     r"(?:，|。|！|？|!|\?|；|;|然后|再|并且|并|同时|之后|以后|\s+and\s+|\s+then\s+)"
 )
@@ -50,16 +47,10 @@ _NAVIGATION_QUERY_PATTERNS = (
     re.compile(
         r"(?:^|[，。！？!?；;\s])"
         r"(?:请|帮我|帮忙|麻烦|然后请|然后|再|继续|直接|先)?\s*"
-        r"(?:通过\s*)?(?:gps\s*)?导航(?:到|至|去)\s*(?P<target>[^，。！？!?；;]+)",
+        r"(?:通过\s*)?导航(?:到|至|去)\s*(?P<target>[^，。！？!?；;]+)",
         re.IGNORECASE,
     ),
-    re.compile(
-        r"(?:^|[，。！？!?；;\s])"
-        r"(?:请|帮我|帮忙|麻烦|然后请|然后|再|继续|直接|先)?\s*"
-        r"(?:通过\s*)?gps\s*导航\s*(?P<target>[^，。！？!?；;]+)",
-        re.IGNORECASE,
-    ),
-    # 英文模式 
+    # 英文模式
     re.compile(
         r"(?:^|[,\.!?;:\s])"
         r"(?:please\s+|help\s+me\s+|could\s+you\s+|can\s+you\s+)?"
@@ -70,7 +61,7 @@ _NAVIGATION_QUERY_PATTERNS = (
     re.compile(
         r"(?:^|[,\.!?;:\s])"
         r"(?:please\s+|help\s+me\s+|could\s+you\s+|can\s+you\s+)?"
-        r"(?:gps\s+)?navigation\s+to\s+"
+        r"navigation\s+to\s+"
         r"(?:the\s+)?(?P<target>[^,\.!?;:]+)",
         re.IGNORECASE,
     ),
@@ -97,7 +88,6 @@ _TARGETING_PREFIXES_ZH = (
     "接近",
     "导航到",
     "导航至",
-    "gps导航",
     "智能导航",
 )
 
@@ -237,7 +227,6 @@ def _contains_structured_navigation_step(steps: Sequence[Any]) -> bool:
     for step in steps:
         if _step_task_id(step) in {
             MAP_SEARCH_FLIGHT_TASK_ID,
-            OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
             INDOOR_NAVIGATION_FLIGHT_TASK_ID,
         }:
             return True
@@ -276,7 +265,6 @@ def _is_navigation_like_main_step(step: Any) -> bool:
         return False
     if _step_task_id(step) in {
         MAP_SEARCH_FLIGHT_TASK_ID,
-        OUTDOOR_NAVIGATION_FLIGHT_TASK_ID,
         INDOOR_NAVIGATION_FLIGHT_TASK_ID,
     }:
         return False
@@ -354,6 +342,7 @@ def _build_map_search_step(
         title=title,
         details="",
         task_id=MAP_SEARCH_FLIGHT_TASK_ID,
+        destination=intent.destination,
         string=string,
         resolved_string="",
         tool_name=None,
@@ -384,6 +373,7 @@ def _build_smart_navigation_step(
         title=title,
         details=details,
         task_id=INDOOR_NAVIGATION_FLIGHT_TASK_ID,
+        destination=intent.destination,
         string=string,
         resolved_string=resolved_string,
         tool_name=None,
